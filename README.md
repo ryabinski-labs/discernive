@@ -1,8 +1,26 @@
 # Discernive
 
+[![CI](https://github.com/ryabinski-labs/discernive/actions/workflows/ci.yml/badge.svg)](https://github.com/ryabinski-labs/discernive/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/ryabinski-labs/discernive/badge)](https://scorecard.dev/viewer/?uri=github.com/ryabinski-labs/discernive)
 
-Discernive is an open-source **product-assessment application** for developers, QA engineers, and platform teams. It solves the problem of turning a product's repository or deployed surface into a repeatable capability map and an evidence-backed quality report: an AI-assisted runner derives what the product does, exercises it in a controlled workflow, and helps teams find correctness and reliability problems faster.
+Discernive is an open-source product-assessment application for developers, QA engineers, and platform teams. It turns a product's repository or deployed non-production surface into a repeatable capability map and an evidence-backed quality report. An AI-assisted runner derives what the product does, exercises it in a controlled workflow, and reports correctness and reliability findings with the evidence behind them, so you can see what works, what failed, and what stayed untested.
+
+![Discernive report screen showing a product score, coverage, recall, top finding, and run mode](docs/assets/screenshots/report.png)
+
+*The report shows the score with its interval, coverage, recall, the top finding, and the run mode beside the scoring strategy and skills bundle.*
+
+## How it works
+
+![Diagram of a Discernive run: map, test, report](docs/assets/how-it-works.svg)
+
+A run has three stages:
+
+1. Map. Intake reads the source repository, comprehension derives the capability map with entry points and criticality, and recall cross-checks that map against an independent surface scan.
+2. Test. Provisioning confirms the target is reachable, then the runner exercises each capability with HTTP and browser tools and keeps the evidence attached to every finding.
+3. Report. Hand-off scores tested capabilities, lists coverage gaps, and keeps the run mode, skills bundle, and scoring strategy visible next to the result.
+
+With no model API key set, the runner replays recorded fixtures in replay mode and spends no API credit.
 
 ## At a Glance
 
@@ -15,13 +33,13 @@ Discernive is an open-source **product-assessment application** for developers, 
 | Project status | Experimental M1 vertical slice; not production-ready. Scores are experimental and the original hosted production stack is decommissioned. |
 | License | MIT |
 
-## Use This When
+## Use this when
 
 - You want a self-hosted workflow for exploring automated product testing and evaluation.
 - You are working on the Discernive codebase or learning from its runner, schemas, scoring, and safety design.
 - You need deterministic offline replay of a recorded assessment run for development and tests.
 
-## Not a Fit When
+## Not a fit when
 
 - You need a supported production SaaS or guaranteed assessment accuracy: the M0 reproducibility gates did not all pass.
 - You want a drop-in general-purpose test framework; this is an experimental M1 vertical slice.
@@ -57,6 +75,28 @@ make seed        # writes local fixtures; offline, spends no API credit
 ```
 
 Expected result: the UI is available at `http://localhost:21588`, the API at `http://localhost:21587`, and MailHog at `http://localhost:21589`. See "Local docker-compose stack" below.
+
+## Screens
+
+These screens come from the seeded local stack (`make up && make seed`) at a 1440px viewport.
+
+### Capability map
+
+![Capability map showing capabilities with criticality, provenance, and test status](docs/assets/screenshots/capability-map.png)
+
+Capabilities carry their intended behavior, criticality, provenance, status, and block reason. Blocked capabilities are labeled as excluded from the score.
+
+### Findings
+
+![Findings list showing severity, dimension, and capability for each finding](docs/assets/screenshots/findings-list.png)
+
+Findings carry a severity, dimension, and capability, with filters for each and a row link to the full finding.
+
+### Finding detail
+
+![Finding detail showing user impact, expected and observed behavior, evidence, and recommendation](docs/assets/screenshots/finding-detail.png)
+
+Each finding shows user impact, expected and observed behavior, the evidence attached to it, and a recommended fix.
 
 ## Requirements
 
