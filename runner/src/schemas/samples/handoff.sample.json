@@ -1,0 +1,28 @@
+{
+  "capability_map": {
+    "capabilities": [
+      {
+        "capability_key": "web:/login:magic-link-signin",
+        "name": "Magic-link sign-in"
+      }
+    ]
+  },
+  "dimension_results": [
+    {
+      "capability_key": "web:/login:magic-link-signin",
+      "dimension": "functional",
+      "score": 2,
+      "confidence": "tested",
+      "rationale": "Sign-in succeeds on the first click, but the link-reuse path crashes rather than degrading gracefully.",
+      "scenarios_run": 4,
+      "finding_fingerprints": ["broken-auth-link:web:/login:magic-link-signin"]
+    }
+  ],
+  "findings": [],
+  "unconfirmed_observations": [],
+  "run_mode": "replay",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037); nothing else is isolated."
+  }
+}

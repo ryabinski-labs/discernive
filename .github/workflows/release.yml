@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, attest, and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # create the release and upload assets
+      id-token: write # sign provenance with Sigstore
+      attestations: write # store the attestation on GitHub
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Replace with the ecosystem build (python -m build, npm pack, cargo package, goreleaser)
+      # when the project ships packages; keep every artifact under dist/.
+      - name: Build source archive
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          name="${GITHUB_REPOSITORY#*/}-${TAG}"
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="${name}/" -o "dist/${name}.tar.gz" "$TAG"
+
+      - name: Generate SLSA provenance
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      # The bundle is JSON lines of Sigstore-signed in-toto SLSA provenance. Verify with the signer
+      # workflow and tag pinned (--repo alone accepts any workflow in the repo):
+      # gh attestation verify <asset> --repo OWNER/REPO --bundle <tag>.intoto.jsonl \
+      #   --signer-workflow OWNER/REPO/.github/workflows/release.yml --source-ref refs/tags/<tag>
+      - name: Create draft release, attach assets, publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cp "$BUNDLE" "dist/${GITHUB_REPOSITORY#*/}-${TAG}.intoto.jsonl"
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag --generate-notes
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

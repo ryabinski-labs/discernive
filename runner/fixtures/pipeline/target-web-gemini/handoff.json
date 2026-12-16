@@ -1,0 +1,1157 @@
+{
+  "run_id": "fixture-replay",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "replay",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "Comprehension phase degraded (the structured Capability Map output failed schema validation: /capabilities/0/exclusion_reason must NOT have fewer than 1 characters; /capabilities/1/exclusion_reason must NOT have fewer than 1 characters; /capabilities/2/exclusion_reason must NOT have fewer than 1 characters; /capabilities/3/exclusion_reason must NOT have fewer than 1 characters; /capabilities/4/exclusion_reason must NOT have fewer than 1 characters; /capabilities/5/exclusion_reason must NOT have fewer than 1 characters; /capabilities/6/exclusion_reason must NOT have fewer than 1 characters; /capabilities/7/exclusion_reason must NOT have fewer than 1 characters; /capabilities/8/exclusion_reason must NOT have fewer than 1 characters; /capabilities/9/exclusion_reason must NOT have fewer than 1 characters; /capabilities/10/exclusion_reason must NOT have fewer than 1 characters; /capabilities/11/exclusion_reason must NOT have fewer than 1 characters; /capabilities/12/exclusion_reason must NOT have fewer than 1 characters; /capabilities/13/exclusion_reason must NOT have fewer than 1 characters; /capabilities/14/exclusion_reason must NOT have fewer than 1 characters; /capabilities/15/exclusion_reason must NOT have fewer than 1 characters; /capabilities/16/exclusion_reason must NOT have fewer than 1 characters; /capabilities/17/exclusion_reason must NOT have fewer than 1 characters; /capabilities/18/exclusion_reason must NOT have fewer than 1 characters; /capabilities/19/exclusion_reason must NOT have fewer than 1 characters; /capabilities/20/exclusion_reason must NOT have fewer than 1 characters; /capabilities/21/exclusion_reason must NOT have fewer than 1 characters; /capabilities/22/exclusion_reason must NOT have fewer than 1 characters; /capabilities/23/exclusion_reason must NOT have fewer than 1 characters; /capabilities/24/exclusion_reason must NOT have fewer than 1 characters; /capabilities/25/exclusion_reason must NOT have fewer than 1 characters); partial map assembled from 26 checkpointed capability discovery/discoveries before the run stopped.",
+    "detected_stack": {},
+    "capabilities": [
+      {
+        "capability_key": "api:system:health-check",
+        "name": "Health Check",
+        "surface": "api",
+        "criticality": "low",
+        "entry_points": [
+          "GET /healthz"
+        ],
+        "intended_behavior": "Returns 200 OK health status for the API.",
+        "acceptance_criteria": [
+          "Returns 200 OK"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:auth:signup",
+        "name": "API Signup",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/auth/signup"
+        ],
+        "intended_behavior": "Creates a new user account and logs them in automatically.",
+        "acceptance_criteria": [
+          "Creates user",
+          "Returns session cookie"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:signup",
+        "name": "Web Signup",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "/signup"
+        ],
+        "intended_behavior": "Displays a signup form and submits it to register a new user.",
+        "acceptance_criteria": [
+          "Submits valid credentials",
+          "Redirects to notes list on success"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/SignupPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:auth:login",
+        "name": "API Login",
+        "surface": "api",
+        "criticality": "critical",
+        "entry_points": [
+          "POST /api/auth/login"
+        ],
+        "intended_behavior": "Authenticates a user and establishes a session.",
+        "acceptance_criteria": [
+          "Validates credentials",
+          "Sets session cookie"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:login",
+        "name": "Web Login",
+        "surface": "web",
+        "criticality": "critical",
+        "entry_points": [
+          "/login"
+        ],
+        "intended_behavior": "Displays a login form and establishes a session upon submission.",
+        "acceptance_criteria": [
+          "Submits valid credentials",
+          "Redirects to notes list on success"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/LoginPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:auth:logout",
+        "name": "API Logout",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/auth/logout"
+        ],
+        "intended_behavior": "Invalidates the current session and clears the session cookie.",
+        "acceptance_criteria": [
+          "Clears cookie",
+          "Invalidates server session"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:logout",
+        "name": "Web Logout",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "Action in AppShell.vue"
+        ],
+        "intended_behavior": "Logs out the current user via a UI action.",
+        "acceptance_criteria": [
+          "Triggers logout API",
+          "Redirects to login page"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/components/AppShell.vue"
+        ]
+      },
+      {
+        "capability_key": "api:auth:request-password-reset",
+        "name": "API Request Password Reset",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/auth/password-reset/request"
+        ],
+        "intended_behavior": "Generates a password reset token for the given email.",
+        "acceptance_criteria": [
+          "Generates token",
+          "Saves token to dev outbox"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:request-password-reset",
+        "name": "Web Request Password Reset",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "/forgot-password"
+        ],
+        "intended_behavior": "Displays form to request a password reset email.",
+        "acceptance_criteria": [
+          "Submits email address",
+          "Shows confirmation message"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/ForgotPasswordPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:auth:confirm-password-reset",
+        "name": "API Confirm Password Reset",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/auth/password-reset/confirm"
+        ],
+        "intended_behavior": "Consumes a password reset token to set a new password.",
+        "acceptance_criteria": [
+          "Changes user password",
+          "Invalidates reset token"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:confirm-password-reset",
+        "name": "Web Confirm Password Reset",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "/reset-password"
+        ],
+        "intended_behavior": "Displays form to submit a new password with a reset token.",
+        "acceptance_criteria": [
+          "Submits token and new password",
+          "Redirects to login on success"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/ResetPasswordPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:dev:read-outbox",
+        "name": "API Read Outbox",
+        "surface": "api",
+        "criticality": "low",
+        "entry_points": [
+          "GET /api/dev/outbox"
+        ],
+        "intended_behavior": "Returns generated password reset tokens for testing.",
+        "acceptance_criteria": [
+          "Returns simulated emails"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:profile:get-profile",
+        "name": "API Get Profile",
+        "surface": "api",
+        "criticality": "medium",
+        "entry_points": [
+          "GET /api/profile"
+        ],
+        "intended_behavior": "Retrieves the authenticated user's profile information.",
+        "acceptance_criteria": [
+          "Returns user name, email, and bio"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:profile:update-profile",
+        "name": "API Update Profile",
+        "surface": "api",
+        "criticality": "medium",
+        "entry_points": [
+          "PUT /api/profile"
+        ],
+        "intended_behavior": "Updates the authenticated user's profile information.",
+        "acceptance_criteria": [
+          "Updates user name and bio"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:profile:update-profile",
+        "name": "Web Update Profile",
+        "surface": "web",
+        "criticality": "medium",
+        "entry_points": [
+          "/profile"
+        ],
+        "intended_behavior": "Displays and edits user profile information.",
+        "acceptance_criteria": [
+          "Shows current profile info",
+          "Submits updated profile info"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/ProfilePage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:notes:search-notes",
+        "name": "API Search Notes",
+        "surface": "api",
+        "criticality": "medium",
+        "entry_points": [
+          "GET /api/notes/search"
+        ],
+        "intended_behavior": "Searches the authenticated user's notes by query string.",
+        "acceptance_criteria": [
+          "Returns matching notes list"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:search-notes",
+        "name": "Web Search Notes",
+        "surface": "web",
+        "criticality": "medium",
+        "entry_points": [
+          "Action in NotesListPage.vue"
+        ],
+        "intended_behavior": "Provides an input field to search notes.",
+        "acceptance_criteria": [
+          "Submits search query",
+          "Updates notes list with results"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/NotesListPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:notes:list-notes",
+        "name": "API List Notes",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "GET /api/notes"
+        ],
+        "intended_behavior": "Retrieves a paginated list of the user's notes.",
+        "acceptance_criteria": [
+          "Returns correct paginated notes list"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:list-notes",
+        "name": "Web List Notes",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "/notes"
+        ],
+        "intended_behavior": "Displays a paginated list of notes.",
+        "acceptance_criteria": [
+          "Shows list of notes",
+          "Allows pagination control"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/NotesListPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:notes:create-note",
+        "name": "API Create Note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/notes"
+        ],
+        "intended_behavior": "Creates a new note for the authenticated user.",
+        "acceptance_criteria": [
+          "Creates note with valid title and body"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:create-note",
+        "name": "Web Create Note",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "/notes/new"
+        ],
+        "intended_behavior": "Displays a form to author and create a new note.",
+        "acceptance_criteria": [
+          "Submits note content",
+          "Redirects to newly created note view"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:notes:get-note",
+        "name": "API Get Note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "GET /api/notes/{id}"
+        ],
+        "intended_behavior": "Retrieves a single note by ID for the authenticated user.",
+        "acceptance_criteria": [
+          "Returns requested note",
+          "Fails if not owned by user"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:notes:update-note",
+        "name": "API Update Note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "PUT /api/notes/{id}"
+        ],
+        "intended_behavior": "Updates a specific note by ID.",
+        "acceptance_criteria": [
+          "Updates title and body of existing note"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:update-note",
+        "name": "Web Update Note",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "/notes/:id"
+        ],
+        "intended_behavior": "Displays a form to edit an existing note's content.",
+        "acceptance_criteria": [
+          "Pre-fills existing note content",
+          "Submits note edits"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ]
+      },
+      {
+        "capability_key": "api:notes:delete-note",
+        "name": "API Delete Note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "DELETE /api/notes/{id}"
+        ],
+        "intended_behavior": "Deletes a specific note by ID.",
+        "acceptance_criteria": [
+          "Deletes the note if owned by user"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go",
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:delete-note",
+        "name": "Web Delete Note",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "Action in NotesListPage.vue"
+        ],
+        "intended_behavior": "Provides a button to delete a note.",
+        "acceptance_criteria": [
+          "Triggers delete for a specific note",
+          "Removes note from list on success"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "frontend/src/pages/NotesListPage.vue"
+        ]
+      }
+    ]
+  },
+  "comprehension_notes": [
+    "Restored entry_points/doc_references onto 26 of 26 capability/capabilities from the run's own CAPABILITY_FOUND checkpoints — the final Capability Map named the capability but not where in the repository it lives, which leaves it ungroundable and untestable."
+  ],
+  "target_env_status": "ready",
+  "dimension_results": [
+    {
+      "capability_key": "api:system:health-check",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "The GET /healthz endpoint successfully returned HTTP 200 OK, meeting the acceptance criterion. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:system:health-check",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "The GET /healthz endpoint consistently returned HTTP 200 OK without issues, even with repeated requests. No failure modes observed. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:auth:signup",
+      "dimension": "functional",
+      "score": 3,
+      "confidence": "inferred",
+      "rationale": "The API signup successfully created a user and returned a session cookie when all required fields (including 'name') were provided. However, a critical field ('name') was not documented, leading to initial failure and requiring discovery. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": [
+        "api:auth:signup:functional:medium:api-signup-fails-without-name-field"
+      ]
+    },
+    {
+      "capability_key": "api:auth:signup",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Attempting to sign up with an existing email correctly resulted in a 409 Conflict error, preventing duplicate accounts. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "web:auth:signup",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "The web signup form successfully registered a new user and redirected to the notes list on success, fulfilling the acceptance criteria. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "web:auth:signup",
+      "dimension": "reliability",
+      "score": 3,
+      "confidence": "inferred",
+      "rationale": "Attempting to sign up with an existing email correctly displayed an error message. However, attempting to access the /signup page while authenticated results in an unexpected redirection, which impacts the reliability of the signup process under certain user states. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": [
+        "web:auth:signup:reliability:medium:authenticated-users-redirected-from-signup-to-notes"
+      ]
+    },
+    {
+      "capability_key": "api:auth:login",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "The API login successfully authenticated a user with valid credentials and returned a session cookie. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:auth:login",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Login attempts with incorrect passwords or non-existent emails correctly resulted in 401 Unauthorized responses with generic error messages, preventing account enumeration. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "web:auth:login",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "inferred",
+      "rationale": "The web login successfully authenticates users, but critically fails to redirect them to the /notes list page after successful submission, leaving them stuck on the login page. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": [
+        "web:auth:login:functional:critical:web-login-fails-to-redirect-to-notes-list-on-success"
+      ]
+    },
+    {
+      "capability_key": "web:auth:login",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Login attempts with invalid credentials (wrong password or non-existent email) via the web form correctly displayed error messages. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:auth:logout",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "The API logout successfully cleared the session cookie and invalidated the server session, preventing access to authenticated endpoints. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:auth:logout",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Attempting to log out when not authenticated gracefully returned a 200 OK and cleared a non-existent cookie, posing no issue. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "web:auth:logout",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "Due to a critical underlying browser navigation issue where `browser_open` reports success but the browser context does not update (remaining on the login page), the 'Log out' button on authenticated pages (e.g., /notes) cannot be accessed or clicked. This blocks all functional testing for web logout.",
+      "rationale": "Cannot perform functional testing due to browser navigation issues. The browser consistently fails to navigate to authenticated pages, making the 'Log out' button inaccessible. This is a critical blocker for all authenticated web UI interactions.",
+      "scenarios_run": 0,
+      "finding_fingerprints": [
+        "web:auth:logout:functional:critical:browser-fails-to-navigate-to-authenticated-pages-after-api-login-blocking-web-logout-and-other-authenticated-web-capabilities"
+      ]
+    },
+    {
+      "capability_key": "web:auth:logout",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "Similar to functional testing, the browser navigation issue prevents access to the 'Log out' button, making it impossible to trigger the logout action for reliability testing scenarios (e.g., trying to log out when already logged out via UI).",
+      "rationale": "Reliability testing for web logout is blocked because the 'Log out' button cannot be interacted with due to persistent browser navigation issues.",
+      "scenarios_run": 0,
+      "finding_fingerprints": [
+        "web:auth:logout:functional:critical:browser-fails-to-navigate-to-authenticated-pages-after-api-login-blocking-web-logout-and-other-authenticated-web-capabilities"
+      ]
+    },
+    {
+      "capability_key": "api:auth:request-password-reset",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Requesting a password reset for an existing user successfully triggered an email with a reset token to the dev outbox. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:auth:request-password-reset",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Requesting password resets for non-existent emails or invalid email formats returned consistent, security-conscious messages and did not leak information about user existence. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "web:auth:request-password-reset",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:auth:request-password-reset\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:request-password-reset",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:auth:request-password-reset\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:confirm-password-reset",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:auth:confirm-password-reset\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:confirm-password-reset",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:auth:confirm-password-reset\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:confirm-password-reset",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:auth:confirm-password-reset\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:confirm-password-reset",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:auth:confirm-password-reset\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:dev:read-outbox",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:dev:read-outbox\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:dev:read-outbox",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:dev:read-outbox\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:get-profile",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:profile:get-profile\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:get-profile",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:profile:get-profile\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:update-profile",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:profile:update-profile\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:update-profile",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:profile:update-profile\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:profile:update-profile",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:profile:update-profile\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:profile:update-profile",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:profile:update-profile\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:search-notes\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:search-notes\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:search-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:search-notes\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:search-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:search-notes\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:list-notes\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:list-notes\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:list-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:list-notes\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:list-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:list-notes\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:create-note\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:create-note\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:create-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:create-note\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:create-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:create-note\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:get-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:get-note\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:get-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:get-note\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:update-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:update-note\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:update-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:update-note\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:update-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:update-note\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:update-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:update-note\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:delete-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:delete-note\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:delete-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"api:notes:delete-note\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:delete-note\" dimension \"functional\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "not_covered: the session ended without producing a dimension_result for capability \"web:notes:delete-note\" dimension \"reliability\".",
+      "rationale": "No dimension_result was produced for this capability/dimension by the end of the run — see blocked_reason.",
+      "scenarios_run": 0
+    }
+  ],
+  "findings": [
+    {
+      "capability_key": "api:auth:signup",
+      "dimension": "functional",
+      "severity": "medium",
+      "title": "API Signup fails without 'name' field",
+      "user_impact": "Users cannot sign up if they only provide email and password, as per initial understanding of the API. This requires developers to infer missing fields from error messages.",
+      "location": {
+        "kind": "endpoint",
+        "value": "POST /api/auth/signup"
+      },
+      "expected_behavior": "The API should allow signup with just email and password, or explicitly state that 'name' is a required field in its documentation/acceptance criteria.",
+      "observed_behavior": "Attempting to sign up with only email and password results in a 400 Bad Request with the message 'name is required'.",
+      "reproduction_steps": [
+        "Send a POST request to /api/auth/signup with email and password, but without a name field."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "ccee6b8fc2e82e8445c4b55a4d740adc",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Update the documentation/acceptance criteria for 'api:auth:signup' to explicitly mention that 'name' is a required field in the request body, or modify the API to allow signup without it (e.g., by auto-generating a default name or making it optional).",
+        "location": "POST /api/auth/signup API specification or implementation",
+        "target_behavior": "Signup API should either explicitly document all required fields or handle their absence gracefully (e.g., with default values where appropriate)."
+      },
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "web:auth:signup",
+      "dimension": "reliability",
+      "severity": "medium",
+      "title": "Authenticated users redirected from /signup to /notes",
+      "user_impact": "An authenticated user attempting to access the signup page is unexpectedly redirected to the notes list, preventing them from seeing the signup form or receiving a message indicating they are already logged in. This could lead to confusion or a perceived functional defect.",
+      "location": {
+        "kind": "route",
+        "value": "/signup"
+      },
+      "expected_behavior": "An authenticated user attempting to access the /signup page should either be shown the signup form with a clear indication that they are already logged in, or be redirected to a more appropriate authenticated landing page with a message about their current login status, or explicitly prevented from accessing signup while logged in.",
+      "observed_behavior": "After a successful signup, subsequent attempts to open /signup result in an automatic redirection to /notes.",
+      "reproduction_steps": [
+        "Sign up a new user via the web interface.",
+        "While still logged in, navigate directly to /signup.",
+        "Observe that the browser is redirected to /notes instead of showing the signup form."
+      ],
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "ref": "b0b16a23c882866af5e993de268d62ab",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Implement a check on the /signup route to handle authenticated users. If a user is already logged in, either display a message on the signup page or redirect them to a relevant authenticated page (e.g., /notes) with a clear explanation rather than silently redirecting. Ensure the logout process is clear and accessible.",
+        "location": "frontend/src/pages/SignupPage.vue or router configuration",
+        "target_behavior": "Authenticated users attempting to access /signup should be handled with a clear user experience, either being informed or redirected appropriately."
+      },
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "web:auth:login",
+      "dimension": "functional",
+      "severity": "critical",
+      "title": "Web Login fails to redirect to notes list on success",
+      "user_impact": "Users who successfully log in via the web interface remain stuck on the login page and are not automatically redirected to their notes, requiring manual navigation or a refresh. This breaks the intended user flow and can lead to a frustrating user experience.",
+      "location": {
+        "kind": "component",
+        "value": "frontend/src/pages/LoginPage.vue"
+      },
+      "expected_behavior": "Upon successful login, the web application should automatically redirect the user to the /notes list page as stated in the acceptance criteria.",
+      "observed_behavior": "After submitting valid login credentials, the browser remains on the /login page, and no automatic redirection to /notes occurs. Screenshots taken immediately after submission or attempting to open /notes directly still show the /login page.",
+      "reproduction_steps": [
+        "Ensure logged out.",
+        "Open /login.",
+        "Fill in valid email and password.",
+        "Click \"Log in\".",
+        "Observe that the page remains /login and does not redirect to /notes."
+      ],
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "ref": "697d0c08756805449a5694bb85403d96",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Examine the post-login logic in frontend/src/pages/LoginPage.vue and the associated router navigation to ensure that `router.push('/notes')` or equivalent redirection logic is correctly triggered and executed after a successful authentication. Verify that no client-side errors or server responses are preventing the client-side redirection.",
+        "location": "frontend/src/pages/LoginPage.vue",
+        "target_behavior": "Successful web login should automatically redirect the user to the /notes page."
+      },
+      "source": "reproduced",
+      "confidence": "tested"
+    }
+  ],
+  "unconfirmed_observations": [],
+  "dropped": [
+    {
+      "kind": "finding",
+      "reason": "/title must NOT have more than 120 characters",
+      "raw_excerpt": "{\"capability_key\":\"web:auth:logout\",\"dimension\":\"functional\",\"severity\":\"critical\",\"title\":\"Browser fails to navigate to authenticated pages after API login, blocking web logout and other authenticated web capabilities\",\"user_impact\":\"The web testing environment cannot reliably navigate to and inter"
+    }
+  ],
+  "testing_notes": [
+    "The assessment phase (D3-D7) did not run: replay_mode: this fixture carries no recorded assessment session, so D3-D7 were not assessed.",
+    "3 of 3 cited evidence reference(s) name nothing this run captured, and are marked not captured.",
+    "14 dimension result(s) across 7 capability/capabilities claimed direct observation, but this run captured no artifact of any kind. They are admitted as inferred (0.6 weight) and their capabilities report as Partial, not Tested."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 100,
+    "threshold_usd": 100,
+    "spent_usd": 0.5867860699999999,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [
+    {
+      "phase": "comprehension",
+      "reason": "the structured Capability Map output failed schema validation: /capabilities/0/exclusion_reason must NOT have fewer than 1 characters; /capabilities/1/exclusion_reason must NOT have fewer than 1 characters; /capabilities/2/exclusion_reason must NOT have fewer than 1 characters; /capabilities/3/exclusion_reason must NOT have fewer than 1 characters; /capabilities/4/exclusion_reason must NOT have fewer than 1 characters; /capabilities/5/exclusion_reason must NOT have fewer than 1 characters; /capabilities/6/exclusion_reason must NOT have fewer than 1 characters; /capabilities/7/exclusion_reason must NOT have fewer than 1 characters; /capabilities/8/exclusion_reason must NOT have fewer than 1 characters; /capabilities/9/exclusion_reason must NOT have fewer than 1 characters; /capabilities/10/exclusion_reason must NOT have fewer than 1 characters; /capabilities/11/exclusion_reason must NOT have fewer than 1 characters; /capabilities/12/exclusion_reason must NOT have fewer than 1 characters; /capabilities/13/exclusion_reason must NOT have fewer than 1 characters; /capabilities/14/exclusion_reason must NOT have fewer than 1 characters; /capabilities/15/exclusion_reason must NOT have fewer than 1 characters; /capabilities/16/exclusion_reason must NOT have fewer than 1 characters; /capabilities/17/exclusion_reason must NOT have fewer than 1 characters; /capabilities/18/exclusion_reason must NOT have fewer than 1 characters; /capabilities/19/exclusion_reason must NOT have fewer than 1 characters; /capabilities/20/exclusion_reason must NOT have fewer than 1 characters; /capabilities/21/exclusion_reason must NOT have fewer than 1 characters; /capabilities/22/exclusion_reason must NOT have fewer than 1 characters; /capabilities/23/exclusion_reason must NOT have fewer than 1 characters; /capabilities/24/exclusion_reason must NOT have fewer than 1 characters; /capabilities/25/exclusion_reason must NOT have fewer than 1 characters"
+    }
+  ],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 100,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 26,
+    "capabilities_selected": 26,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-01-01T00:00:00.000Z",
+  "elapsed_ms": 0
+}

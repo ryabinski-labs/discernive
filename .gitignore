@@ -1,0 +1,67 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+dist/
+**/dist/
+build/
+**/build/
+
+# Env / secrets — never commit real values, only .env.example
+
+# Terraform state — never committed, ever
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# Lambda deployment package built by data.archive_file at plan/apply time
+# (infra/terraform/modules/compute/lambda.tf) — never committed, rebuilt
+# from lambda/run_queue_consumer/index.mjs every time.
+infra/terraform/modules/compute/lambda/run_queue_consumer.zip
+.terraform.lock.hcl
+crash.log
+crash.*.log
+
+# Runner
+runner/.cache/
+
+# Go
+backend/**/*.test
+backend/coverage.out
+backend/coverage.html
+
+# Frontend / Node tooling
+frontend/coverage/
+runner/coverage/
+.vite/
+*.tsbuildinfo
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+npm-debug.log*
+
+# Harness runtime state
+.harness/
+
+.projects/cache
+.projects/vault
+.projects/state.test.json
+.projects/state.local.test.json
+.env
+.env.*
+!.env.example
+
+# QA evidence — screenshots and JSON written by scripts/qa-e2e.mjs
+.qa-evidence/
+
+# Python bytecode from scripts/ground-truth/*.py — the derive script imports
+# aliases.py, so running it locally or in CI leaves a __pycache__ behind.
+__pycache__/
+*.pyc

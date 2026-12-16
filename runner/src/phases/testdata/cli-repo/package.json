@@ -1,0 +1,5 @@
+{
+  "name": "tasky-cli",
+  "private": true,
+  "bin": { "tasky": "./src/index.ts" }
+}

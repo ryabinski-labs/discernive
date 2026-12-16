@@ -1,0 +1,4 @@
+android {
+    namespace "com.example.rn"
+    defaultConfig { applicationId "com.example.rn" }
+}

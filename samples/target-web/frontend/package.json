@@ -1,0 +1,32 @@
+{
+  "name": "target-web-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Notewell \u2014 the Vue frontend for samples/target-web, a fixture app with deliberate defects. Not a real product.",
+  "license": "MIT",
+  "author": "ryabinski-labs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ryabinski-labs/discernive.git",
+    "directory": "samples/target-web/frontend"
+  },
+  "bugs": {
+    "url": "https://github.com/ryabinski-labs/discernive/issues"
+  },
+  "homepage": "https://github.com/ryabinski-labs/discernive#readme",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "pinia": "^3.0.4",
+    "vue": "^3.5.43",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.8",
+    "vite": "^8.2.0"
+  }
+}

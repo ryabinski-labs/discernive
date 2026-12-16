@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Both grounds, and the exact --color-bg from src/styles/tokens.css
+         rather than an approximation of it: a single light value leaves the
+         mobile browser chrome painting paper above a graphite page. Only
+         prefers-color-scheme reaches these — the in-app [data-theme] toggle
+         does not move browser chrome. -->
+    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1012" media="(prefers-color-scheme: dark)" />
+
+    <!-- ICO first, SVG second: a browser that understands image/svg+xml takes
+         the SVG regardless of order, and one that does not stops at the ICO.
+         The bare /favicon.ico is also what a browser requests unprompted, so
+         it has to exist as a file even though nothing links to it by that
+         path alone. See scripts/icons/generate.sh for how both are built. -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta
+      name="description"
+      content="Discernive helps teams understand and evidence-test deployed software for functional correctness and reliability."
+    />
+    <title>Discernive | Evidence-led product testing</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

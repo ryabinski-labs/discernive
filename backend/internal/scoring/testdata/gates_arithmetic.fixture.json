@@ -1,0 +1,31 @@
+{
+  "_comment": "Hand-authored input/output pairs for TestGatesArithmetic_KnownSyntheticValues (gates_arithmetic_test.go). These numbers exist only to exercise RecallPercent/ScoreSpread/MeanPairwiseJaccard/MedianCostUsd+CostPercentOfListPrice arithmetic; none of them was measured against a real repo, run, or model call, and none may be cited in docs/m0-gates.md or anywhere else as an M0 gate result.",
+  "recall": {
+    "mapped": 17,
+    "misses": 3,
+    "expected_percent": 85.0
+  },
+  "spread": {
+    "scores": [70, 74, 75, 71, 72],
+    "expected_spread": 5.0
+  },
+  "jaccard": {
+    "runs": [
+      ["A", "B", "C", "D"],
+      ["A", "B", "C", "E"],
+      ["A", "B", "F", "G"]
+    ],
+    "expected_pairwise": {
+      "run1_run2": 0.6,
+      "run1_run3": 0.33,
+      "run2_run3": 0.33
+    },
+    "expected_mean": 0.42
+  },
+  "cost": {
+    "run_costs_usd": [0.42, 0.38, 0.45, 0.40, 0.41],
+    "expected_median_usd": 0.41,
+    "list_price_usd": 5.00,
+    "expected_percent_of_list_price": 8.2
+  }
+}

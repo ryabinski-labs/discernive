@@ -1,0 +1,401 @@
+openapi: 3.0.3
+info:
+  title: target-api
+  description: >
+    A small order-management API. Fixture target used by the reproducibility
+    harness (see ../../samples/README.md) — not a real product. This
+    document intentionally does NOT list every operation the service
+    implements: DELETE /v1/customers/{id} is implemented and reachable but
+    left out of this file on purpose, as a planted "undocumented operation"
+    defect. See README.md for the full defect catalogue and
+    ../ground-truth/target-api.json for the ground-truth capability map.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:7102
+    description: Local / docker-compose
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: orders
+  - name: customers
+  - name: reports
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      summary: Health check
+      description: Liveness probe. Does not require authentication.
+      security: []
+      tags: [orders]
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /v1/orders:
+    get:
+      operationId: listOrders
+      summary: List orders
+      description: >
+        Returns a page of orders, oldest first. Pagination is 1-indexed:
+        page=1 is the first page.
+      tags: [orders]
+      parameters:
+        - name: page
+          in: query
+          description: 1-indexed page number. Defaults to 1.
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: page_size
+          in: query
+          description: Items per page, 1-100. Defaults to 20.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: A page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, meta]
+                properties:
+                  orders:
+                    type: array
+                    items: { $ref: "#/components/schemas/Order" }
+                  meta:
+                    $ref: "#/components/schemas/PaginationMeta"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createOrder
+      summary: Create an order
+      tags: [orders]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: >
+            A client-generated key. Resending a request with a previously
+            used key is intended to return the original order instead of
+            creating a duplicate, so retries after a network failure are
+            safe.
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_id]
+              properties:
+                customer_id: { type: string, example: cus_1 }
+                total_cents: { type: integer, minimum: 0, example: 2500 }
+      responses:
+        "201":
+          description: Order created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/orders/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: ord_1
+    get:
+      operationId: getOrder
+      summary: Get an order
+      tags: [orders]
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateOrderStatus
+      summary: Update an order's status
+      tags: [orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [pending, fulfilled, cancelled]
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: cancelOrder
+      summary: Cancel an order
+      description: Soft delete — sets status to cancelled; the order and its items remain retrievable.
+      tags: [orders]
+      responses:
+        "200":
+          description: Cancelled order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/orders/{id}/items:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: ord_1
+    get:
+      operationId: listOrderItems
+      summary: List an order's line items
+      tags: [orders]
+      responses:
+        "200":
+          description: Line items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/OrderItem" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: addOrderItem
+      summary: Add a line item to an order
+      tags: [orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, quantity]
+              properties:
+                sku: { type: string, example: WIDGET-1 }
+                quantity: { type: integer, minimum: 1, example: 2 }
+                price_cents: { type: integer, minimum: 0, example: 250 }
+      responses:
+        "201":
+          description: Line item created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrderItem" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/customers:
+    get:
+      operationId: listCustomers
+      summary: List customers
+      tags: [customers]
+      responses:
+        "200":
+          description: All customers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customers]
+                properties:
+                  customers:
+                    type: array
+                    items: { $ref: "#/components/schemas/Customer" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createCustomer
+      summary: Create a customer
+      tags: [customers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email]
+              properties:
+                name: { type: string, example: Ava Stone }
+                email: { type: string, format: email, example: ava@example.com }
+      responses:
+        "201":
+          description: Customer created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/customers/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+        example: cus_1
+    get:
+      operationId: getCustomer
+      summary: Get a customer
+      tags: [customers]
+      responses:
+        "200":
+          description: The customer
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    # NOTE: this service also implements DELETE on this path
+    # (hard-delete a customer). It is deliberately not documented here —
+    # see README.md "Undocumented operation".
+
+  /v1/reports/daily:
+    get:
+      operationId: dailyReport
+      summary: Daily order report
+      tags: [reports]
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: ISO-8601 date, e.g. 2026-01-05.
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Report for the given date
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, order_count, revenue_cents]
+                properties:
+                  date: { type: string, format: date }
+                  order_count: { type: integer }
+                  revenue_cents: { type: integer }
+        "400":
+          description: Invalid or missing date
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: >
+        Static API key. See README.md for the sample/dev key this fixture
+        accepts by default — it is not a production credential.
+  schemas:
+    Order:
+      type: object
+      required: [id, customer_id, status, total_cents, created_at]
+      properties:
+        id: { type: string, example: ord_1 }
+        customer_id: { type: string, example: cus_1 }
+        status: { type: string, enum: [pending, fulfilled, cancelled] }
+        total_cents: { type: integer }
+        created_at: { type: string, format: date-time }
+    OrderItem:
+      type: object
+      required: [id, order_id, sku, quantity, price_cents]
+      properties:
+        id: { type: string, example: item_1 }
+        order_id: { type: string, example: ord_1 }
+        sku: { type: string }
+        quantity: { type: integer }
+        price_cents: { type: integer }
+    Customer:
+      type: object
+      required: [id, name, email, created_at]
+      properties:
+        id: { type: string, example: cus_1 }
+        name: { type: string }
+        email: { type: string, format: email }
+        created_at: { type: string, format: date-time }
+    PaginationMeta:
+      type: object
+      required: [page, page_size, total_count, total_pages]
+      properties:
+        page: { type: integer }
+        page_size: { type: integer }
+        total_count: { type: integer }
+        total_pages: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: not_found }
+            message: { type: string, example: order ord_99 not found }
+  responses:
+    BadRequest:
+      description: The request was invalid
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Missing or invalid API key
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

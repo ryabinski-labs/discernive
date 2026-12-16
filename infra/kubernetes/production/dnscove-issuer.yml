@@ -1,0 +1,24 @@
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod-dnscove-discernive
+spec:
+  acme:
+    email: ops@discernive.com
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-prod-dnscove-discernive-account-key
+    solvers:
+      - dns01:
+          webhook:
+            groupName: acme.dnscove.com
+            solverName: dnscove
+            config:
+              apiBase: http://dnscove-api.default.svc.cluster.local
+              zoneId: ${DNSCOVE_ZONE_ID}
+              tokenSecretRef:
+                name: dnscove-acme-token-discernive
+                key: token
+        selector:
+          dnsZones:
+            - discernive.com

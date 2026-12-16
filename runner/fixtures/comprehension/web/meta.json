@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "web",
+  "project": "runner/src/phases/testdata/web-repo",
+  "run_id": "comprehension-web-run",
+  "model": "claude-opus-4-6-20261101",
+  "bundle_version": "1.0.0",
+  "options_hash": "a1b2c3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff0",
+  "cost_usd": 0.041,
+  "message_count": 3,
+  "started_at": "2026-08-06T00:00:00.000Z",
+  "completed_at": "2026-08-06T00:00:08.600Z",
+  "capture": "synthetic"
+}

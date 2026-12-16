@@ -1,0 +1,243 @@
+{
+  "generated_at_unix": 1700000000,
+  "scoring_strategy": "step@1",
+  "product_score": 100,
+  "product_grade": "A",
+  "product_score_interval": {
+    "half_width_points": 5.95,
+    "measured_spread_points": 11.89,
+    "basis": "NFR-9 measured a 11.89-point Product Score spread across 5 repeat runs of the same commit on the M0 reference corpus, against a target of 5. Until that spread comes inside target, PRD §6.3 publishes the range rather than a point estimate.",
+    "grade_range": [
+      "A"
+    ]
+  },
+  "coverage_percent": 100,
+  "recall_estimate_percent": 100,
+  "recall_floor_percent": 80,
+  "low_confidence_map": false,
+  "is_baseline": true,
+  "capabilities": [
+    {
+      "capability_key": "web:login:legacy-sign-in",
+      "name": "web:login:legacy-sign-in",
+      "criticality": "medium",
+      "status": "excluded",
+      "dimensions": [
+        {
+          "dimension": "functional",
+          "score": 5,
+          "confidence": "tested",
+          "effective_weight": 0.3,
+          "rationale": "evaluated against acceptance criteria",
+          "finding_count": 0
+        }
+      ]
+    },
+    {
+      "capability_key": "web:login:sign-in",
+      "name": "web:login:sign-in",
+      "criticality": "high",
+      "status": "tested",
+      "score": 100,
+      "grade": "A",
+      "dimensions": [
+        {
+          "dimension": "functional",
+          "score": 5,
+          "confidence": "tested",
+          "effective_weight": 0.3,
+          "rationale": "evaluated against acceptance criteria",
+          "finding_count": 0
+        },
+        {
+          "dimension": "reliability",
+          "score": 5,
+          "confidence": "tested",
+          "effective_weight": 0.1,
+          "rationale": "evaluated against acceptance criteria",
+          "finding_count": 0
+        }
+      ]
+    }
+  ],
+  "coverage_gaps": [
+    {
+      "capability_key": "web:login:legacy-sign-in",
+      "name": "web:login:legacy-sign-in",
+      "criticality": "medium",
+      "status": "excluded",
+      "reason": "excluded: superseded by web:login:sign-in, kept for history only"
+    }
+  ],
+  "dimension_rollups": [
+    {
+      "dimension": "functional",
+      "score": 100,
+      "grade": "A",
+      "sample_size": 1
+    },
+    {
+      "dimension": "reliability",
+      "score": 100,
+      "grade": "A",
+      "sample_size": 1
+    }
+  ],
+  "weights": [
+    {
+      "dimension": "functional",
+      "weight": 0.3
+    },
+    {
+      "dimension": "reliability",
+      "weight": 0.1
+    },
+    {
+      "dimension": "usability",
+      "weight": 0.15
+    },
+    {
+      "dimension": "documentation",
+      "weight": 0.15
+    },
+    {
+      "dimension": "visual",
+      "weight": 0.1
+    },
+    {
+      "dimension": "performance",
+      "weight": 0.1
+    },
+    {
+      "dimension": "security",
+      "weight": 0.1
+    }
+  ],
+  "weights_are_default": true,
+  "score_integrity": {
+    "coverage_percent": 100,
+    "recall_estimate_percent": 100,
+    "recall_floor_percent": 80,
+    "low_confidence_map": false,
+    "comprehension_misses": [],
+    "coverage_gaps": [
+      {
+        "capability_key": "web:login:legacy-sign-in",
+        "name": "web:login:legacy-sign-in",
+        "criticality": "medium",
+        "status": "excluded",
+        "reason": "excluded: superseded by web:login:sign-in, kept for history only"
+      }
+    ],
+    "applicability_rewrites": [],
+    "capability_edits": {
+      "added": 0,
+      "edited": 0,
+      "removed": 1,
+      "detail": [
+        {
+          "capability_key": "web:login:legacy-sign-in",
+          "provenance": "user_removed",
+          "actor": "user_42"
+        }
+      ]
+    },
+    "skills_bundle_version": "",
+    "scoring_strategy_id": "step@1",
+    "runner_version": "",
+    "model_version": "",
+    "run_mode": "live",
+    "budget": {
+      "max_usd": 0,
+      "spent_usd": 0,
+      "status": "unset"
+    }
+  },
+  "methodology": {
+    "dimensions_evaluated": [
+      {
+        "dimension": "functional",
+        "label": "D1 · Functional correctness",
+        "weight_percent": 30,
+        "sample_size": 1
+      },
+      {
+        "dimension": "reliability",
+        "label": "D2 · Reliability \u0026 error handling",
+        "weight_percent": 10,
+        "sample_size": 1
+      }
+    ],
+    "dimensions_not_evaluated": [
+      {
+        "dimension": "usability",
+        "label": "D3 · Usability",
+        "weight_percent": 15,
+        "sample_size": 0
+      },
+      {
+        "dimension": "documentation",
+        "label": "D4 · Documentation",
+        "weight_percent": 15,
+        "sample_size": 0
+      },
+      {
+        "dimension": "visual",
+        "label": "D5 · Visual quality",
+        "weight_percent": 10,
+        "sample_size": 0
+      },
+      {
+        "dimension": "performance",
+        "label": "D6 · Performance",
+        "weight_percent": 10,
+        "sample_size": 0
+      },
+      {
+        "dimension": "security",
+        "label": "D7 · Security",
+        "weight_percent": 10,
+        "sample_size": 0
+      }
+    ],
+    "dimensions_not_applicable": [],
+    "unevaluated_weight_percent": 60,
+    "not_applicable_weight_percent": 0,
+    "coverage": {
+      "percent": 100,
+      "numerator": 1,
+      "denominator": 1,
+      "numerator_label": "capabilities with at least one dimension result backed by something the run observed of the capability itself",
+      "denominator_label": "capabilities in the map that were in scope for scoring, including those the run could not reach"
+    },
+    "recall": {
+      "percent": 100,
+      "numerator": 2,
+      "denominator": 2,
+      "numerator_label": "entry points found by independent enumeration that the Capability Map also contained",
+      "denominator_label": "entry points found by independent enumeration, whether or not the map contained them"
+    },
+    "finding_provenance": [],
+    "limitations": [
+      {
+        "id": "score_interval",
+        "title": "The score carries measured run-to-run variance",
+        "detail": "The Product Score is published as an interval of ±5.95 points, not a bare number: repeat runs of the same commit have measured a spread of 11.89 points under this scoring strategy, against NFR-9's 5-point target."
+      },
+      {
+        "id": "dimensions_not_evaluated",
+        "title": "5 of 7 dimensions were not evaluated",
+        "detail": "They are named individually above and carry 60% of the weighting this score is defined against. This report is not a whole-product assessment; it is an assessment of the dimensions it names."
+      },
+      {
+        "id": "finding_set_stability",
+        "title": "Repeat runs do not return identical finding sets",
+        "detail": "NFR-14 measures how much two runs of the same commit agree on which defects they found, and the M0 corpus has not reached its 0.8 target. A defect absent from this report is not evidence the defect is absent from the product."
+      }
+    ]
+  },
+  "unconfirmed_findings": {
+    "count": 0,
+    "findings": []
+  }
+}

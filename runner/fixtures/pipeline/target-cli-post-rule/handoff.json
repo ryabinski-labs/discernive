@@ -1,0 +1,717 @@
+{
+  "run_id": "fixture-replay",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "replay",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "A tiny local task tracker CLI (tasks-cli) and its Mode B HTTP shim test harness.",
+    "detected_stack": {
+      "languages": [
+        "go"
+      ],
+      "frameworks": [],
+      "auth_mechanism": "none",
+      "payment_provider": "none",
+      "third_party_deps": []
+    },
+    "capabilities": [
+      {
+        "capability_key": "cli:store:init-store",
+        "name": "Initialize task store",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli init"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Initialize the task store with default seed tasks. Leaves an existing store untouched unless --force is given.",
+        "acceptance_criteria": [
+          "Creates a tasks store file with default seed tasks.",
+          "Does not overwrite an existing store unless --force is provided."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go",
+          "README.md"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:create-task",
+        "name": "Add a task",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli add"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Add a new task to the store with the given title and optional priority and due date.",
+        "acceptance_criteria": [
+          "Adds a new task with the given title.",
+          "Persists the task to the store file."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:list-tasks",
+        "name": "List tasks",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli list"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "List tasks in the store, optionally filtering by status and sorting by priority, due date, or creation time.",
+        "acceptance_criteria": [
+          "Prints tasks in a formatted table or JSON.",
+          "Filters tasks by open, done, or all.",
+          "Sorts tasks by the specified field."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:view-task",
+        "name": "Show a task",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli show"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Show details of a single task by its id.",
+        "acceptance_criteria": [
+          "Finds the task by id and prints its details.",
+          "Returns an error exit code if the task does not exist."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:update-task",
+        "name": "Update a task",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli update"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Update one or more fields of an existing task.",
+        "acceptance_criteria": [
+          "Updates the specified fields of the task in the store.",
+          "Returns an error if no fields are provided to update."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:complete-task",
+        "name": "Complete a task",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli complete"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Mark a task as done.",
+        "acceptance_criteria": [
+          "Sets the task status to done.",
+          "Succeeds without error if the task is already done."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:delete-task",
+        "name": "Delete a task",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli remove",
+          "tasks-cli rm"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Delete a task by its id.",
+        "acceptance_criteria": [
+          "Removes the task from the store file.",
+          "Returns a non-zero exit code if the task does not exist."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:export-tasks",
+        "name": "Export tasks",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli export"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Export all tasks as CSV, or JSON if the flag is provided.",
+        "acceptance_criteria": [
+          "Writes all tasks to stdout or the specified output file.",
+          "Formats output as CSV by default.",
+          "Formats output as JSON array if --json is provided."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasks:view-stats",
+        "name": "View statistics",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli stats"
+        ],
+        "criticality": "low",
+        "intended_behavior": "Print summary counts of total, open, done, and overdue tasks.",
+        "acceptance_criteria": [
+          "Calculates correct counts of tasks based on status and due dates.",
+          "Outputs summary in table or JSON format."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:system:view-version",
+        "name": "View version",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli version"
+        ],
+        "criticality": "low",
+        "intended_behavior": "Print the tasks-cli version and exit.",
+        "acceptance_criteria": [
+          "Prints the version string correctly."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:store:delete-store",
+        "name": "Purge store",
+        "surface": "cli",
+        "entry_points": [
+          "tasks-cli purge"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Permanently delete the task store file without per-task confirmation.",
+        "acceptance_criteria": [
+          "Deletes the store file from disk.",
+          "Succeeds gracefully if no store file exists."
+        ],
+        "doc_references": [
+          "internal/cli/help_text.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:health:check-health",
+        "name": "Health check",
+        "surface": "api",
+        "entry_points": [
+          "GET /healthz"
+        ],
+        "criticality": "low",
+        "intended_behavior": "Liveness probe returning a status OK message.",
+        "acceptance_criteria": [
+          "Returns HTTP 200 with JSON payload {\"status\":\"ok\"}."
+        ],
+        "doc_references": [
+          "internal/shim/shim.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:exec:create-execution",
+        "name": "Execute CLI command",
+        "surface": "api",
+        "entry_points": [
+          "POST /exec"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Runs tasks-cli as a subprocess and reports exit code, stdout, and stderr.",
+        "acceptance_criteria": [
+          "Accepts JSON body with a command and arguments.",
+          "Executes tasks-cli subprocess.",
+          "Returns JSON with stdout, stderr, and exit code."
+        ],
+        "doc_references": [
+          "internal/shim/shim.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:root:view-root",
+        "name": "View shim instructions",
+        "surface": "api",
+        "entry_points": [
+          "GET /"
+        ],
+        "criticality": "low",
+        "intended_behavior": "Returns plain text info about the test harness usage.",
+        "acceptance_criteria": [
+          "Returns HTTP 200 with descriptive text payload."
+        ],
+        "doc_references": [
+          "internal/shim/shim.go"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      }
+    ]
+  },
+  "comprehension_notes": [],
+  "target_env_status": "ready",
+  "dimension_results": [
+    {
+      "capability_key": "cli:store:init-store",
+      "dimension": "functional",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Command correctly creates the task store file, but completely ignores the --force flag's intended logic and overwrites an existing store without warning, causing silent data loss. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:store:init-store",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Command handles invalid flags securely and fails gracefully without panicking. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:create-task",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully creates new tasks and persists them into the store file with correct fields. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:create-task",
+      "dimension": "reliability",
+      "score": 4,
+      "confidence": "inferred",
+      "rationale": "Properly validates title and priority constraints, but lacks validation on due dates, accepting arbitrary strings. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:list-tasks",
+      "dimension": "functional",
+      "score": 2,
+      "confidence": "inferred",
+      "rationale": "Command successfully prints formatted tasks, but fails to implement sorting functionality: tasks are always returned in creation order despite --sort flag. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:list-tasks",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Properly handles empty store, missing fields, and gracefully rejects unknown sort fields. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:view-task",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully displays single tasks by ID and exits cleanly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:view-task",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Correctly returns an error exit code when attempting to view an invalid or nonexistent task. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:update-task",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Accurately updates specific fields of an existing task and errors on omitted fields. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:update-task",
+      "dimension": "reliability",
+      "score": 4,
+      "confidence": "inferred",
+      "rationale": "Validates priorities and ID properly, but allows invalid strings for due dates. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:complete-task",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Accurately toggles task statuses to done. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:complete-task",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Handles re-completing an already completed task correctly by succeeding gracefully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:delete-task",
+      "dimension": "functional",
+      "score": 2,
+      "confidence": "inferred",
+      "rationale": "Successfully removes a task if it exists, but incorrectly returns exit code 0 when asked to remove a nonexistent task, breaking script integrability. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:delete-task",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Does not crash or corrupt the store when a delete operation fails. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:export-tasks",
+      "dimension": "functional",
+      "score": 3,
+      "confidence": "inferred",
+      "rationale": "Exports valid CSV outputs securely, but entirely ignores the --json format flag, always formatting as CSV. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:export-tasks",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Gracefully exits without error even when output location is inaccessible. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:view-stats",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Accurately tracks all statistics including total, open, done, and overdue counts, both in text and JSON formats. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:tasks:view-stats",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully processes stats without throwing errors when the store is empty. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:system:view-version",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Prints correct version details cleanly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:system:view-version",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Ignores unnecessary extra parameters rather than failing unexpectedly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:store:delete-store",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Permanently deletes the entire task store reliably. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "cli:store:delete-store",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Succeeds safely and cleanly when the store is already deleted or absent. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "api:health:check-health",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Returns HTTP 200 with standard status payload reliably. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "api:health:check-health",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Accurately yields HTTP 405 for disbarred methods like POST. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "api:exec:create-execution",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Accurately delegates API JSON to local CLI command implementations and echoes exit code/stdout/stderr. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "api:exec:create-execution",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Blocks malformed or mistyped JSON requests gracefully returning descriptive 400 Bad Request payloads. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "api:root:view-root",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Accurately describes CLI wrapper features in plain text format. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    },
+    {
+      "capability_key": "api:root:view-root",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Survives and safely handles unexpected HTTP verbs with 405 Method Not Allowed. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed."
+    }
+  ],
+  "findings": [
+    {
+      "capability_key": "cli:store:init-store",
+      "dimension": "functional",
+      "severity": "high",
+      "title": "init command silently overwrites existing store without --force",
+      "user_impact": "Users can accidentally wipe out all their previously recorded tasks simply by re-running init, resulting in severe and unrecoverable data loss.",
+      "location": {
+        "kind": "command",
+        "value": "tasks-cli init"
+      },
+      "expected_behavior": "The command should gracefully leave an existing task store file entirely unmodified unless the --force option is explicitly passed.",
+      "observed_behavior": "The command completely overrides any existing store file with fresh seed data blindly, entirely ignoring the presence or absence of the --force argument.",
+      "reproduction_steps": [
+        "1. Execute `tasks-cli init` to create a fresh store.",
+        "2. Add a new task using `tasks-cli add --title 'Sample task'`.",
+        "3. Run `tasks-cli init` again without the `--force` flag.",
+        "4. Output via `tasks-cli list` reveals the newly added task was deleted and the store reverted to seed state."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "43013cabafb5213689d50555a971c68b",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Check for the store file's existence and exit early if it is present and `--force` is false.",
+        "location": "internal/cli/commands.go"
+      },
+      "source": "reproduced"
+    },
+    {
+      "capability_key": "cli:tasks:list-tasks",
+      "dimension": "functional",
+      "severity": "high",
+      "title": "list command ignores --sort flag",
+      "user_impact": "Users are unable to organize their active task lists, rendering finding highly prioritized or urgent tasks tedious and frustrating.",
+      "location": {
+        "kind": "command",
+        "value": "tasks-cli list"
+      },
+      "expected_behavior": "Tasks printed by the CLI list command should be reordered according to the provided --sort criterion.",
+      "observed_behavior": "Despite correctly validating the flag, the CLI outputs tasks purely by their inherent store order (chronological creation time) on every invocation.",
+      "reproduction_steps": [
+        "1. Start with an existing task and add a new one with a higher priority (`tasks-cli add --title 'Priority' --priority high`).",
+        "2. Run `tasks-cli list --sort priority`.",
+        "3. Observe that the higher priority task is printed last (creation sequence) instead of earlier based on priority ranking."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "c65538f45645df432a776ffd2233ac79",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Apply a slice sorting algorithm matching the parsed sort flag parameter against the matched tasks before traversing them for standard output.",
+        "location": "internal/cli/commands.go"
+      },
+      "source": "reproduced"
+    },
+    {
+      "capability_key": "cli:tasks:delete-task",
+      "dimension": "functional",
+      "severity": "high",
+      "title": "remove command incorrectly exits 0 when task is not found",
+      "user_impact": "Automated scripts built around deleting tasks will falsely interpret an unsuccessful removal process as a success, propagating potential desyncs.",
+      "location": {
+        "kind": "command",
+        "value": "tasks-cli remove"
+      },
+      "expected_behavior": "The command must return a non-zero exit code (e.g., 1) whenever it encounters an issue, including failing to locate a task ID for deletion.",
+      "observed_behavior": "The tool appropriately echoes an error string over stderr describing that the task ID is missing, but still erroneously concludes with an ExitOK (0).",
+      "reproduction_steps": [
+        "1. Attempt to remove a random/non-existent task ID using `tasks-cli remove invalid`.",
+        "2. Check the termination exit status of the command.",
+        "3. Observe that although 'no task with id' is printed, the exit code returned is 0."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "471316c5d65df873db000f0868574e50",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Return `ExitError` (1) instead of `ExitOK` (0) in the case statement identifying a missing task ID.",
+        "location": "internal/cli/commands.go"
+      },
+      "source": "reproduced"
+    },
+    {
+      "capability_key": "cli:tasks:export-tasks",
+      "dimension": "functional",
+      "severity": "medium",
+      "title": "export command's --json parameter is entirely ignored",
+      "user_impact": "Users attempting to pipe exporting tasks into JSON-aware integrations or processing streams receive entirely unparsable CSV structures.",
+      "location": {
+        "kind": "command",
+        "value": "tasks-cli export"
+      },
+      "expected_behavior": "Outputting with the `--json` option should enforce a serialized JSON array representing the tasks collection.",
+      "observed_behavior": "The CLI hardcodes an explicit CSV structural printout pattern immediately after parsing the `--json` flag, resulting in a persistent CSV dump.",
+      "reproduction_steps": [
+        "1. Execute `tasks-cli export --json`.",
+        "2. Notice the response output includes comma separated variable (CSV) headers explicitly rather than a validly serialized array syntax."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "9cb104120834e9c7edef5603bf527f48",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Implement a conditional check evaluating the state of the `--json` boolean option. If evaluated to true, call `printJSON` against tasks directly rather than traversing them into CSV layout.",
+        "location": "internal/cli/commands.go"
+      },
+      "source": "reproduced"
+    },
+    {
+      "capability_key": "cli:tasks:create-task",
+      "dimension": "reliability",
+      "severity": "low",
+      "title": "add command does not validate format of the --due flag string",
+      "user_impact": "Users can mistakenly input invalid date characters which corrupt due-date data accuracy and complicate statistics evaluations.",
+      "location": {
+        "kind": "command",
+        "value": "tasks-cli add"
+      },
+      "expected_behavior": "The passed --due string must be strictly verified against a `YYYY-MM-DD` specification format prior to saving the task definition.",
+      "observed_behavior": "The input provided under `--due` is accepted identically as passed and saved verbatim into the core store data without sanity validation.",
+      "reproduction_steps": [
+        "1. Use `tasks-cli add --title 'Validation Test' --due 'invalid-string'`.",
+        "2. List the tasks observing the due date displays exactly as 'invalid-string'."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "4c3e586d2fade5fc8619c7da18c0b79b",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Introduce parsing validation leveraging `time.Parse` using '2006-01-02' strictly against the parameter prior to injecting it to task structs.",
+        "location": "internal/cli/commands.go"
+      },
+      "source": "reproduced"
+    },
+    {
+      "capability_key": "cli:tasks:update-task",
+      "dimension": "reliability",
+      "severity": "low",
+      "title": "update command accepts malformed date strings for the --due property",
+      "user_impact": "Users accidentally polluting their task tracker formats bypass standard expectations via simple update updates, breaking timestamp ordering.",
+      "location": {
+        "kind": "command",
+        "value": "tasks-cli update"
+      },
+      "expected_behavior": "Updates specifically targeting due properties should be comprehensively validated as legitimate dates.",
+      "observed_behavior": "The `--due` modifier permits generic plaintext updates completely omitting structural validity scans.",
+      "reproduction_steps": [
+        "1. Attempt to update a pre-existing task item using `tasks-cli update t1 --due 'not-a-date'`.",
+        "2. Call `tasks-cli show t1` and observe the malformed data is actively preserved."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "7aa16c9aacccdb352ac5760f6281a035",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Perform a parse verification logic block matching the `--due` value string against standard RFC definitions immediately adjacent to the status checks.",
+        "location": "internal/cli/commands.go"
+      },
+      "source": "reproduced"
+    }
+  ],
+  "unconfirmed_observations": [],
+  "dropped": [],
+  "testing_notes": [
+    "The assessment phase (D3-D7) did not run: replay_mode: this fixture carries no recorded assessment session, so D3-D7 were not assessed.",
+    "6 of 6 cited evidence reference(s) name nothing this run captured, and are marked not captured.",
+    "28 dimension result(s) across 14 capability/capabilities claimed direct observation, but this run captured no artifact of any kind. They are admitted as inferred (0.6 weight) and their capabilities report as Partial, not Tested."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 100,
+    "threshold_usd": 100,
+    "spent_usd": 1.4818769999999999,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 100,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 14,
+    "capabilities_selected": 14,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-01-01T00:00:00.000Z",
+  "elapsed_ms": 0
+}

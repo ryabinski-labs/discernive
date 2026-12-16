@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.testing-platform.dev/v1/finding.schema.json",
+  "title": "Finding",
+  "description": "A single defect surfaced during Phase 2-4 testing (PRD Appendix B, FR-3.*). Emitted via outputFormat: { type: 'json_schema' } — see docs/CONVENTIONS.md hard invariant 2. evidence has minItems 1 and recommendation is required (FR-3.2, FR-6.3) so both are enforced at the tool-call layer, not by post-hoc validation. FR-3.3: source = reproduced additionally requires a non-empty reproduction_steps (see the if/then below); source = unconfirmed is how a suspected defect that never reproduced is recorded instead of being filed as a scored finding.",
+  "type": "object",
+  "required": [
+    "capability_key",
+    "dimension",
+    "severity",
+    "title",
+    "user_impact",
+    "location",
+    "expected_behavior",
+    "observed_behavior",
+    "evidence",
+    "recommendation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "capability_key": {
+      "type": "string",
+      "pattern": "^[a-z]+:[^:]+:[a-z0-9-]+$",
+      "description": "The capability this finding was raised against — must match a capability_key from the Capability Map."
+    },
+    "dimension": {
+      "$comment": "All seven PRD dimensions now have a producer: functional and reliability (D1, D2) from phases/testing.ts, and usability (D3), documentation (D4), visual (D5), performance (D6) and security (D7) from phases/assessment.ts. internal/scoring.Methodology still reports any dimension a given run emitted nothing for, by name and by weight, rather than letting its absence read as a clean result.",
+      "enum": ["functional", "reliability", "usability", "documentation", "visual", "performance", "security"]
+    },
+    "finding_type": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Kebab-case class, used in the raw (identity-sensitive) fingerprint. Optional, and deliberately so: it is free text, 17 of the 134 findings in the committed corpus carry none, and three whole recorded runs emitted none for any finding. #218 asked whether it should therefore be required, and the answer is no — NFR-14 no longer resolves a finding to a planted defect through this field, but through the ground-truth capability the finding names (docs/adr/0056-a-defect-is-identified-by-its-capability.md). A field the measurement does not need is not one to start rejecting a run over."
+    },
+    "severity": {
+      "enum": ["critical", "high", "medium", "low"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "user_impact": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Concrete consequence for a real user."
+    },
+    "location": {
+      "$ref": "#/$defs/location"
+    },
+    "expected_behavior": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_behavior": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reproduction_steps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/evidence_item" }
+    },
+    "recommendation": {
+      "$ref": "#/$defs/recommendation"
+    },
+    "cause": {
+      "$ref": "#/$defs/cause"
+    },
+    "effort_estimate": {
+      "enum": ["S", "M", "L"]
+    },
+    "source": {
+      "enum": ["reproduced", "specialist", "simulated_persona", "static_analysis", "unconfirmed"],
+      "description": "FR-3.3: a suspected defect that could not be reproduced is recorded as source unconfirmed, not as a scored finding — see docs/CONVENTIONS.md hard invariant 6 sibling rule enforced in internal/scoring.Score, which excludes it from dimension scoring and reports it separately."
+    },
+    "confidence": {
+      "enum": ["tested", "partial", "inferred"]
+    }
+  },
+  "if": {
+    "properties": { "source": { "const": "reproduced" } },
+    "required": ["source"]
+  },
+  "then": {
+    "required": ["reproduction_steps"]
+  },
+  "$defs": {
+    "location": {
+      "type": "object",
+      "required": ["kind", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["file", "route", "endpoint", "component", "doc", "command"]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "evidence_item": {
+      "type": "object",
+      "required": ["kind", "ref"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$comment": "Every value has a producer in the runner \u2014 see models.EvidenceKind's doc for why har and trace left. `log` was the last without one and got it in tools/console-capture.ts: the browser console is the web target's own process output, which is what separates a `log` from an `api_response` this runner went and asked for. `doc` is produced by phases/assessment.ts's capture_doc tool, which stores the excerpt it cites so a reader without the repository can still check the claim. `email` left with har and trace in #212 and returned with tools/mail-capture.ts, which retrieves a message the target sent to the run's own test account \u2014 without it a passwordless login could not be tested at all.",
+          "enum": ["screenshot", "log", "api_response", "test_output", "doc", "email"]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "caption": {
+          "type": "string"
+        },
+        "captured": {
+          "type": "boolean",
+          "description": "Whether ref names an artifact this run actually captured and handed off. NOT model-authored: this schema is the model's output format, so the field is settable in a model response, and the runner therefore overwrites it unconditionally at hand-off from the evidence recorder (see runner/src/evidence/reconcile.ts). A model-supplied value is discarded for the same reason a model-supplied sha256 is — a claim a caller makes about its own content proves nothing. Absent means the run predates this check, which is not the same fact as false and must not be rendered as one."
+        }
+      }
+    },
+    "cause": {
+      "type": "object",
+      "description": "Why the defect happens, and how that was arrived at — two questions that a finding used to answer as one. A self-test run reproduced two real 500s and then reported that one endpoint \"panics\" (it does not) and that the other needed \"explicit ID validation\" (the id is never read); both sentences sat in the same fields, and read in the same confident register, as the reproduction that was true. The observation and the explanation come from completely different places — one from a response this run received, the other from code it may not have opened — and this object is where the second one goes, carrying its own provenance. Omit it entirely rather than guessing: a finding with no cause is a finding that reproduces, which is worth filing on its own.",
+      "required": ["statement", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What makes the defect happen."
+        },
+        "basis": {
+          "enum": ["code_read", "conjecture"],
+          "description": "code_read: you opened the code in the mounted repository and this is what it does — evidence_ref is then required and must cite the excerpt. conjecture: this is inference from observed behaviour and has not been checked against the source. A conjecture is rendered to the reader as one; it is not a lesser finding, it is an honest one."
+        },
+        "evidence_ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The evidence_id of a captured code excerpt supporting this statement. Required when basis is code_read, and must appear in this finding's own evidence array."
+        }
+      },
+      "if": {
+        "properties": { "basis": { "const": "code_read" } },
+        "required": ["basis"]
+      },
+      "then": {
+        "required": ["evidence_ref"]
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "description": "Specific fix. Must name a location and a target behavior (FR-6.3). A recommendation that names a mechanism (\"handle the downstream failure\", \"validate the id\") is a claim about the cause and must be supported by a `cause` object; without one, recommend the observable outcome instead of a mechanism nobody established.",
+      "required": ["summary", "location"],
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The specific fix to apply."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Where the fix belongs — must name a non-empty location."
+        },
+        "target_behavior": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The behavior the fix should produce."
+        }
+      }
+    }
+  }
+}

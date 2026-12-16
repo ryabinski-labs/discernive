@@ -1,0 +1,8 @@
+{
+  "name": "expo-fixture",
+  "version": "1.0.0",
+  "dependencies": {
+    "expo": "54.0.0",
+    "react-native": "0.86.0"
+  }
+}

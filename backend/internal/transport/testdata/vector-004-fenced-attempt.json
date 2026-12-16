@@ -1,0 +1,17 @@
+{
+  "description": "run.started on attempt 3 — pins the trailing BE64 attempt in the canonical bytes",
+  "secret": "9c1e5a70b2d84f36a8e07c19d54b3f82e6a9017c4d3b8e25f10a6c93b7d4e082",
+  "envelope": {
+    "version": "1",
+    "run_id": "RUN#01J9Z6K4P0G3W8N2X5T7Q1R4V6",
+    "issued_at": 1751000000,
+    "nonce": "n-2f7a1c8e",
+    "payload": {
+      "type": "run.started",
+      "data": {}
+    },
+    "attempt": 3
+  },
+  "signature": "755310c1b9d1e1395ff151a4227b39ca685a563f4145cda050f37bb6dcc200d7",
+  "timestamp": "1751000000"
+}

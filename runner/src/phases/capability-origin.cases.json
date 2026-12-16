@@ -1,0 +1,295 @@
+{
+  "$comment": "Shared conformance cases for ADR 0051's two resolvers, which exist twice: once in Go (backend/internal/capabilities/{origin,protocol}.go, the control plane's ingest-side check) and once in TypeScript (runner/src/phases/capability-origin.ts, which is what actually decides where a probe is sent). Two implementations of an authorization boundary is a drift risk, so neither owns the answer — this file does, and both test suites assert against it verbatim, expected reason text included. Same arrangement as capability_map.schema.json, which is canonical here and mirrored into the backend under a byte-for-byte conformance test. Adding a case here is how a rule changes; a case that fails on one side is a divergence, not a flake. One class of input is deliberately absent: a control character in the claim. Both implementations demote it, but Go's %q escapes it into the echoed reason (\\x7f) where a TypeScript template literal embeds it raw, so the reason text differs by language convention rather than by rule. It is covered on the Go side alone, in origin_test.go, which says so.",
+  "resolve_origin": [
+    {
+      "name": "no claim is the project default — the single-origin product, and most capabilities",
+      "claimed": "",
+      "allowed": [
+        "https://app.example.dev",
+        "https://mbx.example.dev",
+        "https://bootstrap.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "whitespace is not a claim",
+      "claimed": "   ",
+      "allowed": [
+        "https://app.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "an attested claim is honored — this is the whole point of the field",
+      "claimed": "https://bootstrap.example.dev",
+      "allowed": [
+        "https://app.example.dev",
+        "https://mbx.example.dev",
+        "https://bootstrap.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://bootstrap.example.dev",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "a trailing slash is the same origin — the project's own base_url is stored with one",
+      "claimed": "https://bootstrap.example.dev/",
+      "allowed": [
+        "https://bootstrap.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://bootstrap.example.dev",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "host case is not part of the identity of an origin",
+      "claimed": "https://BOOTSTRAP.example.dev",
+      "allowed": [
+        "https://bootstrap.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://bootstrap.example.dev",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "an explicitly written default port is the same origin",
+      "claimed": "https://bootstrap.example.dev:443",
+      "allowed": [
+        "https://bootstrap.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://bootstrap.example.dev",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "the allowlist entry may be the one carrying the punctuation",
+      "claimed": "https://bootstrap.example.dev",
+      "allowed": [
+        "https://BOOTSTRAP.example.dev:443/"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://bootstrap.example.dev",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "a non-default port is part of the identity and must match",
+      "claimed": "https://relay.example.dev:9090",
+      "allowed": [
+        "https://relay.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"https://relay.example.dev:9090\" is not among the origins attested for this project; probing the project default instead"
+    },
+    {
+      "name": "an attested non-default port is honored",
+      "claimed": "https://relay.example.dev:9090",
+      "allowed": [
+        "https://relay.example.dev:9090"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://relay.example.dev:9090",
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "link-local metadata is demoted, never dialed — the SSRF case",
+      "claimed": "http://169.254.169.254",
+      "allowed": [
+        "https://app.example.dev",
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"http://169.254.169.254\" is not among the origins attested for this project; probing the project default instead"
+    },
+    {
+      "name": "a bare host is not promoted into an origin — the promotion is where a wrong host comes from",
+      "claimed": "mbx.example.dev",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"mbx.example.dev\" is not an absolute http(s) origin; probing the project default instead"
+    },
+    {
+      "name": "a path is not an origin",
+      "claimed": "/v1/params",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"/v1/params\" is not an absolute http(s) origin; probing the project default instead"
+    },
+    {
+      "name": "a scheme the runner cannot probe is refused rather than attempted",
+      "claimed": "ftp://files.example.dev",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"ftp://files.example.dev\" is not an absolute http(s) origin; probing the project default instead"
+    },
+    {
+      "name": "prose is not an origin",
+      "claimed": "not a url",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"not a url\" is not an absolute http(s) origin; probing the project default instead"
+    },
+    {
+      "name": "an empty allowlist admits nothing but the default",
+      "claimed": "https://mbx.example.dev",
+      "allowed": [],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"https://mbx.example.dev\" is not among the origins attested for this project; probing the project default instead"
+    },
+    {
+      "name": "an unparseable allowlist entry admits nothing — it must not act as a wildcard",
+      "claimed": "https://mbx.example.dev",
+      "allowed": [
+        "not a url",
+        "example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"https://mbx.example.dev\" is not among the origins attested for this project; probing the project default instead"
+    },
+    {
+      "name": "http and https are different origins, so a downgrade is not admitted",
+      "claimed": "http://mbx.example.dev",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"http://mbx.example.dev\" is not among the origins attested for this project; probing the project default instead"
+    },
+    {
+      "name": "a subdomain of an attested origin is a different origin",
+      "claimed": "https://evil.mbx.example.dev",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"https://evil.mbx.example.dev\" is not among the origins attested for this project; probing the project default instead"
+    },
+    {
+      "name": "userinfo does not smuggle an unattested host past the comparison",
+      "claimed": "https://mbx.example.dev@169.254.169.254",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"https://mbx.example.dev@169.254.169.254\" is not among the origins attested for this project; probing the project default instead"
+    },
+    {
+      "name": "an empty authority does not become a host - WHATWG reads https:///v1 as host v1 while Go reads it as hostless, and a hostname invented from a path segment is the one thing normalization must never do",
+      "claimed": "https:///v1",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"https:///v1\" is not an absolute http(s) origin; probing the project default instead"
+    },
+    {
+      "name": "a port with no host in front of it is not an origin",
+      "claimed": "http://:8080",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"http://:8080\" is not an absolute http(s) origin; probing the project default instead"
+    },
+    {
+      "name": "a bare scheme is not an origin",
+      "claimed": "https://",
+      "allowed": [
+        "https://mbx.example.dev"
+      ],
+      "default": "https://app.example.dev",
+      "origin": "https://app.example.dev",
+      "demoted": true,
+      "reason": "capability origin \"https://\" is not an absolute http(s) origin; probing the project default instead"
+    }
+  ],
+  "classify_protocol": [
+    {
+      "name": "unset is http, which is nearly every capability",
+      "protocol": "",
+      "probe_over_http": true,
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "http is probed",
+      "protocol": "http",
+      "probe_over_http": true,
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "case and surrounding whitespace do not change what was meant",
+      "protocol": " HTTP ",
+      "probe_over_http": true,
+      "demoted": false,
+      "reason": ""
+    },
+    {
+      "name": "non_http is blocked with a reason that describes the product, not the runner",
+      "protocol": "non_http",
+      "probe_over_http": false,
+      "demoted": false,
+      "reason": "This capability's service is not served over HTTP, so there is no request that could exercise it."
+    },
+    {
+      "name": "non_http is recognized however it was cased",
+      "protocol": "NON_HTTP",
+      "probe_over_http": false,
+      "demoted": false,
+      "reason": "This capability's service is not served over HTTP, so there is no request that could exercise it."
+    },
+    {
+      "name": "an unrecognized value is demoted to http rather than costing the capability its measurement",
+      "protocol": "grpc-web-ish",
+      "probe_over_http": true,
+      "demoted": true,
+      "reason": "capability protocol \"grpc-web-ish\" is not a protocol this runner recognizes; measured over HTTP"
+    }
+  ]
+}

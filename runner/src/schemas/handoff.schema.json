@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.testing-platform.dev/v1/handoff.schema.json",
+  "title": "Handoff Result",
+  "description": "The wire subset of runner/src/pipeline.ts's HandoffPayload that POST /internal/runs/{id}/results (backend/internal/runs/service.go's IngestResults) actually decodes and scores from — capability_map, dimension_results, findings and unconfirmed_observations (each validated by its own canonical schema: capability_map.schema.json, dimension_result.schema.json, finding.schema.json) plus run_mode, this task's addition. run_mode is computed by the runner from which concrete SdkClient actually executed the run (sdk/client.ts's `mode`), never from config intent such as whether ANTHROPIC_API_KEY happened to be set, so a Score Integrity block can never be shown without disclosing whether a model ran. additionalProperties is true because the full posted HandoffPayload also carries fields this endpoint has no use for yet (run_id, status, termination_reason, recall, budget, degraded_phases, ...) — see backend/internal/runs/service.go's resultsPayload doc comment.",
+  "type": "object",
+  "required": ["capability_map", "dimension_results", "findings", "unconfirmed_observations", "run_mode", "sandbox"],
+  "additionalProperties": true,
+  "properties": {
+    "capability_map": {
+      "type": "object",
+      "required": ["capabilities"],
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "description": "Each item validates against capability_map.schema.json's own capabilities item shape — not re-declared here to avoid two sources of truth for the same shape."
+        }
+      }
+    },
+    "dimension_results": {
+      "type": "array",
+      "description": "Each item validates against dimension_result.schema.json."
+    },
+    "findings": {
+      "type": "array",
+      "description": "Each item validates against finding.schema.json."
+    },
+    "unconfirmed_observations": {
+      "type": "array",
+      "description": "Findings with source = unconfirmed (FR-3.3) — each item also validates against finding.schema.json."
+    },
+    "run_mode": {
+      "enum": ["live", "replay"],
+      "description": "Whether this run actually dispatched a live model call ('live') or replayed a recorded fixture ('replay') — a runner-computed fact about execution, never a caller-supplied intent. Required: the control plane must never persist or score a hand-off that doesn't disclose it."
+    },
+    "sandbox": {
+      "type": "object",
+      "required": ["kind", "isolation"],
+      "additionalProperties": true,
+      "description": "Which sandbox implementation executed this run's repository-supplied code, and what it did and did not isolate — a runner-computed fact about execution, never a caller-supplied claim, exactly as run_mode is. Required: PRD §8.3's AR-1…AR-10 land in stages (docs/adr/0038), and a partial implementation is worse than none if it lets a report imply an isolation property the run did not have, so a hand-off that does not disclose which sandbox ran it cannot be read safely.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Names the implementation — 'local-process', 'podman', 'kubernetes-job'."
+        },
+        "isolation": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Plain statement of what this implementation isolates and what it does not. 'local-process' begins 'None.' — both fields are required because a kind on its own is the shape that licenses a claim by omission: a reader who sees 'podman' supplies the isolation themselves."
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "description": "Exchanges the recording HTTP tool captured during testing, redacted and content-hashed — the bytes a finding's evidence[].ref points at. The runner performs these requests itself (runner/src/tools/http-capture.ts); the model receives an evidence_id and may cite it, but never supplies content, so an artifact is captured rather than narrated. Empty when no target was provisioned.",
+      "items": {
+        "type": "object",
+        "required": ["evidence_id", "kind", "sha256", "content_type", "size_bytes", "captured_at", "body"],
+        "properties": {
+          "evidence_id": { "type": "string", "description": "First 32 hex chars of sha256 — content-addressed, so identical captures collapse to one artifact." },
+          "kind": { "enum": ["api_response", "screenshot", "test_output", "doc", "email", "log"], "description": "Which capture path produced this. This list is what the runner can actually capture and finding.schema.json's is what a model may cite; they are now the same list. They were not: #212 left `log` citable with no producer because removing it would have dropped 14 corpus findings and moved published NFR figures, and it stayed that way until runner/src/tools/console-capture.ts gave it one. Narrower remains the only direction a gap may open — a kind the runner emits and no finding may cite is an artifact nothing can reference." },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Over the artifact's decoded bytes after redaction, i.e. over exactly what will be served — not over body's transport encoding. The control plane recomputes it and refuses any artifact that disagrees." },
+          "content_type": { "type": "string" },
+          "size_bytes": { "type": "integer" },
+          "captured_at": { "type": "string" },
+          "summary": { "type": "string" },
+          "body": { "type": "string", "description": "The artifact, encoded per `encoding`." },
+          "encoding": { "enum": ["utf8", "base64"], "description": "How body encodes the artifact. Absent means utf8, so hand-offs posted before binary evidence existed stay valid. A PNG cannot travel as a JSON string unencoded — raw image bytes become replacement characters, which would then be faithfully hashed and stored as a corrupt artifact." },
+          "call_withdrawn": {
+            "const": true,
+            "description": "Present, and only ever true, when this artifact once named a call and no longer does: a later capture produced byte-identical bytes from a different action, so the recorder withdrew the attribution rather than pick a winner (runner/src/evidence/recorder.ts). Without it an absent `call` carries two facts a reader cannot separate \u2014 the runner never recorded one (a browser page, a hand-off older than the field), and the runner recorded two and refused to choose. #340 is the second read as the first. Absent is the ordinary case and says nothing was withdrawn."
+          },
+          "call": {
+            "type": "object",
+            "description": "The target interaction the runner performed to obtain this artifact, recorded at the point of the call and never model-authored — see runner/src/evidence/recorder.ts. This is what makes a finding's reproduction checkable: reproduction_steps is the model's account of what it did, and until now nothing held the record it could be read against. Absent when the run predates this field, or when two different calls produced byte-identical artifacts and the recorder therefore withdrew the attribution rather than guessing. Deliberately carries no headers: the request headers hold the run's session and injected credentials, and this field is rendered verbatim rather than redacted.",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "method": { "type": "string", "description": "Absent for a screenshot — a rendered page has a path but no method of its own." },
+              "path": { "type": "string", "minLength": 1, "description": "Path and query on the target, as resolved by the runner." },
+              "status": { "type": "integer", "description": "Response status. Absent for a screenshot." },
+              "authenticated": { "type": "boolean", "description": "Whether the run's session travelled with the call — the difference between a reproduction that works and one that 401s, carried without carrying the credential itself." }
+            }
+          }
+        }
+      }
+    },
+    "effective_config": {
+      "type": "object",
+      "description": "FR-8.1 — the configuration this run actually enforced: which scope preset, which ceilings, and how many of the mapped capabilities that preset selected. Stamped by runner/src/scope.ts and persisted on the run, so a project edited afterwards cannot rewrite what the run says it did. Optional: hand-offs posted before this field existed omit it, and 'not recorded' must stay distinguishable from 'selected nothing'.",
+      "properties": {
+        "scope_preset": { "type": ["string", "null"] },
+        "max_budget_usd": { "type": "number" },
+        "max_turns": { "type": ["integer", "null"] },
+        "timebox_minutes": { "type": ["integer", "null"] },
+        "capabilities_mapped": { "type": "integer" },
+        "capabilities_selected": { "type": "integer" },
+        "capabilities_out_of_scope": { "type": "integer" },
+        "selected_criticality": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

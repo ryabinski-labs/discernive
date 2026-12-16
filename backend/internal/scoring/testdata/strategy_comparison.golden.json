@@ -1,0 +1,20 @@
+[
+  {
+    "strategy_id": "step@1",
+    "product_score": 80,
+    "product_grade": "B",
+    "grade_held_by_hysteresis": false
+  },
+  {
+    "strategy_id": "continuous@1",
+    "product_score": 95,
+    "product_grade": "A",
+    "grade_held_by_hysteresis": false
+  },
+  {
+    "strategy_id": "hysteresis@1",
+    "product_score": 80,
+    "product_grade": "C",
+    "grade_held_by_hysteresis": true
+  }
+]

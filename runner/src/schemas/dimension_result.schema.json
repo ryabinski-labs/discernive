@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.testing-platform.dev/v1/dimension_result.schema.json",
+  "title": "Dimension Result",
+  "description": "Per-capability, per-dimension score emitted by a scoring specialist (PRD Appendix C, FR-4.*/FR-6.*). Emitted via outputFormat: { type: 'json_schema' } — see docs/CONVENTIONS.md hard invariant 2. score is a model-authored input only; the arithmetic that turns it into a Product Score is Go-only in internal/scoring (hard invariant 1).",
+  "type": "object",
+  "required": ["capability_key", "dimension", "score", "confidence", "rationale"],
+  "additionalProperties": false,
+  "properties": {
+    "capability_key": {
+      "type": "string",
+      "pattern": "^[a-z]+:[^:]+:[a-z0-9-]+$",
+      "description": "The capability this result was scored against — must match a capability_key from the Capability Map."
+    },
+    "dimension": {
+      "$comment": "All seven PRD dimensions now have a producer: functional and reliability (D1, D2) from phases/testing.ts, and usability (D3), documentation (D4), visual (D5), performance (D6) and security (D7) from phases/assessment.ts. internal/scoring.Methodology still reports any dimension a given run emitted nothing for, by name and by weight, rather than letting its absence read as a clean result.",
+      "enum": ["functional", "reliability", "usability", "documentation", "visual", "performance", "security"]
+    },
+    "score": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "confidence": {
+      "enum": ["tested", "partial", "inferred", "blocked", "not_applicable"],
+      "description": "How this result was arrived at. `blocked` excludes it from scores and reports it as a coverage gap (hard invariant 6). `not_applicable` also excludes it from scores but is NOT a coverage gap: it says the dimension cannot exist for this capability's surface, which is a property of the capability rather than a shortfall of the run. The distinction is not the producer's to make freely — internal/scoring.applicability holds a deterministic (dimension x surface) matrix, and a not_applicable claimed for a pair that matrix says IS measurable is rewritten to blocked before it reaches the score. See docs/adr/0041-not-applicable-is-not-a-coverage-gap.md."
+    },
+    "blocked_reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why this result carries no score. Required when confidence = blocked or not_applicable. The field keeps its name for wire compatibility; read it as \"reason there is no score\", not as \"the product blocked us\"."
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenarios_run": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "finding_fingerprints": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "if": {
+    "properties": { "confidence": { "enum": ["blocked", "not_applicable"] } },
+    "required": ["confidence"]
+  },
+  "then": {
+    "required": ["blocked_reason"]
+  }
+}

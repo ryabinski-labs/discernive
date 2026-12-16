@@ -1,0 +1,21 @@
+{
+  "enumerated": 5,
+  "mapped": 3,
+  "misses": [
+    {
+      "identifier": "DELETE /tasks/:param",
+      "source": "openapi",
+      "evidence": "openapi.yaml: DELETE /tasks/{id} (operationId \"deleteTask\")"
+    },
+    {
+      "identifier": "GET /tasks/export",
+      "source": "crawl",
+      "evidence": "crawl: GET https://app.example.test/tasks/export -> 200"
+    }
+  ],
+  "degraded_sources": [
+    { "source": "graphql", "reason": "no *.graphql schema file found in the repository" }
+  ],
+  "ran_at": "2026-08-06T12:00:00.000Z",
+  "elapsed_ms": 842
+}

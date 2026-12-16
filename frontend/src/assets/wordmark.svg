@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 32" role="img" aria-labelledby="wordmark-title">
+  <title id="wordmark-title">Discernive</title>
+  <!-- Mark: a measurement dial (partial ring) with a pass checkmark drawn over
+       it — "instrument that scores", the one motif the wordmark and the
+       StatusDot pass-state share on purpose. Single accent color, no gradient. -->
+  <rect x="0" y="0" width="32" height="32" rx="8" fill="#2954ff" />
+  <circle
+    cx="16"
+    cy="16"
+    r="10"
+    fill="none"
+    stroke="#ffffff"
+    stroke-opacity="0.5"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-dasharray="47 15.8"
+    transform="rotate(-90 16 16)"
+  />
+  <path
+    d="M10.5 16.5 L14 20 L21.5 11.5"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="2.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Wordmark text -->
+  <text
+    x="42"
+    y="21.5"
+    font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, 'Helvetica Neue', Arial, sans-serif"
+    font-size="16"
+    font-weight="700"
+    letter-spacing="-0.2"
+    fill="#1c1c1a"
+  >Discernive</text>
+</svg>

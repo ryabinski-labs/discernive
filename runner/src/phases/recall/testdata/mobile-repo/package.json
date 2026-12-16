@@ -1,0 +1,4 @@
+{
+  "name": "mobile-fixture",
+  "dependencies": { "react-native": "0.86.0" }
+}

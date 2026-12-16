@@ -1,0 +1,35 @@
+{
+  "$comment": "The (dimension x surface) applicability table: which of the seven dimensions can exist for a capability reached through each surface. One table, two enforced readers — runner/src/env/applicability.ts builds producer prompts from it, backend/internal/scoring/applicability.go enforces it, and backend/internal/models/conformance_test.go fails if the Go switch and this file disagree on any cell. It is data rather than code because the two languages must never hold separate opinions about it: the whole value of the distinction is that a producer cannot excuse itself from a dimension, and a producer reading a laxer table than the scorer would do exactly that.",
+  "$rationale": "not_applicable_on lists the surfaces where a dimension does not exist at all — no artifact to capture, no interface to operate, no rendering to judge. An empty list means the dimension applies everywhere, INCLUDING surfaces nothing currently measures: an unmeasured dimension is a coverage gap and must keep reading as one. Performance and security are empty for exactly that reason. A CLI invocation has a duration and a background worker can hold more privilege than it needs; neither is observable today, and 'we cannot see it' is what blocked is for.",
+  "surfaces": ["web", "api", "cli", "mobile", "background"],
+  "dimensions": {
+    "functional": {
+      "not_applicable_on": [],
+      "why": "What a capability does is what it is, on every surface."
+    },
+    "reliability": {
+      "not_applicable_on": [],
+      "why": "Everything that runs can fail, retry, time out or corrupt state."
+    },
+    "usability": {
+      "not_applicable_on": ["api", "background"],
+      "why": "PRD 7.4 scopes D3 to a human interface — can a person find the control, reach it, understand it, recover from it. A CLI has all of that in its help text, flag names and error messages, and a mobile app obviously does. An endpoint's consumer is a program, and a background job has no operator at all."
+    },
+    "documentation": {
+      "not_applicable_on": [],
+      "why": "Assessed against the mounted repository, so it is available even for a surface the run never entered. That availability is its own problem — see CapabilityStatusUnreached — and not this table's."
+    },
+    "visual": {
+      "not_applicable_on": ["api", "cli", "background"],
+      "why": "The only dimension whose subject is a rendering. A CLI is the arguable exclusion: terminal output has alignment, colour and truncation, and a person does look at it. It is excluded because D5's rubric is layout, hierarchy, spacing and consistency against a design language, and none of those four transfers to a text stream. If a text-rendering rubric ever ships, this is the line to change."
+    },
+    "performance": {
+      "not_applicable_on": [],
+      "why": "A command has a duration, a job has a throughput, an endpoint has a latency. None of the three is measured today, because the probe drives a browser — which is a gap in this platform, not a property of the product."
+    },
+    "security": {
+      "not_applicable_on": [],
+      "why": "A CLI handles credentials, a background worker runs with a privilege level, a mobile client stores tokens. Unobservable today on most surfaces, real on all of them."
+    }
+  }
+}

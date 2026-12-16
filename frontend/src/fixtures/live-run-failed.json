@@ -1,0 +1,89 @@
+{
+  "_comment": "ui-run-failure-reason: drives LiveRunPage.vue at its terminal `failed` state for the committed 1440px screenshot. `run` answers GET /runs/{id} (RunResponse — status is already 'failed' with a failure_reason, mirroring what the lifecycle fix's FailExpiredLeaseRun writes for a stranded run), `capabilities` answers GET /projects/{id}/capabilities, and `events` is replayed as an SSE stream answering GET /runs/{id}/events — the same replay-then-heartbeat shape the real handleRunEvents produces, showing the run reached comprehension/provisioning/recall and got partway through testing before the sweeper failed it. Served via src/router/routes/_fixture-run-failure.ts; captured by frontend/scripts/capture-run-failure-screenshots.mjs.",
+  "run": {
+    "run_id": "fixture-run-failed-1",
+    "project_id": "fixture-project-failed-1",
+    "enqueued_at": "2026-08-07T14:02:00.000Z",
+    "status": "failed",
+    "budget_max_usd": 12,
+    "failure_reason": "dispatch: executing run — the dispatcher's lease expired twice; the run was requeued once and then failed rather than retry indefinitely (see ADR 0010)."
+  },
+  "capabilities": {
+    "capabilities": [
+      { "capability_key": "api:/checkout:apply-promo", "name": "Apply promo code at checkout" },
+      { "capability_key": "api:/checkout:place-order", "name": "Place an order" },
+      { "capability_key": "web:/account:reset-password", "name": "Reset password" },
+      { "capability_key": "web:/account:update-email", "name": "Update account email" },
+      { "capability_key": "cli:export:orders", "name": "Export orders to CSV" }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "event_type": "run_started",
+      "message": "Run fixture-run-failed-1 started with a $12.00 budget."
+    },
+    { "seq": 2, "event_type": "phase_started", "phase": "intake", "message": "Preparing the repository under test." },
+    { "seq": 3, "event_type": "phase_completed", "phase": "intake", "message": "Repository is ready to read." },
+    {
+      "seq": 4,
+      "event_type": "phase_started",
+      "phase": "comprehension",
+      "message": "Building the Capability Map from the repository."
+    },
+    {
+      "seq": 5,
+      "event_type": "phase_completed",
+      "phase": "comprehension",
+      "message": "Capability Map built: 5 capabilities found."
+    },
+    {
+      "seq": 6,
+      "event_type": "phase_started",
+      "phase": "provisioning",
+      "message": "Provisioning a sandbox environment for testing."
+    },
+    {
+      "seq": 7,
+      "event_type": "phase_completed",
+      "phase": "provisioning",
+      "message": "Sandbox environment is ready."
+    },
+    {
+      "seq": 8,
+      "event_type": "phase_started",
+      "phase": "recall",
+      "message": "Independently exploring the app for capabilities the map may have missed."
+    },
+    { "seq": 9, "event_type": "phase_completed", "phase": "recall", "message": "Recall pass complete: no additional capabilities found." },
+    {
+      "seq": 10,
+      "event_type": "phase_started",
+      "phase": "testing",
+      "message": "Testing 5 capabilities for functional correctness and reliability."
+    },
+    {
+      "seq": 11,
+      "event_type": "capability_started",
+      "phase": "testing",
+      "message": "Testing capability \"Apply promo code at checkout\" (api:/checkout:apply-promo)."
+    },
+    {
+      "seq": 12,
+      "event_type": "capability_result",
+      "phase": "testing",
+      "message": "Capability \"Apply promo code at checkout\" tested: 0 findings."
+    },
+    {
+      "seq": 13,
+      "event_type": "capability_started",
+      "phase": "testing",
+      "message": "Testing capability \"Place an order\" (api:/checkout:place-order)."
+    },
+    {
+      "seq": 14,
+      "event_type": "run_failed",
+      "message": "Run failed: dispatch: executing run — the dispatcher's lease expired twice; the run was requeued once and then failed rather than retry indefinitely (see ADR 0010)."
+    }
+  ]
+}

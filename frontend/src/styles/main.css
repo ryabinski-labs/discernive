@@ -1,0 +1,154 @@
+/* Self-hosted variable faces — bundled by Vite, so there is no third-party
+ * request from a page showing a customer's capability map, and no
+ * render-blocking CDN link. Variable ("wght" axis) rather than one file per
+ * weight: three requests instead of nine for the same range. */
+@import '@fontsource-variable/archivo';
+@import '@fontsource-variable/public-sans';
+@import '@fontsource-variable/jetbrains-mono';
+
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+/* Tells the UA which theme its own chrome belongs to — scrollbars, native
+ * select popups, date pickers, spinner buttons and the canvas behind an
+ * overscroll. Without it those stay light-on-light over a dark page, which is
+ * the classic half-finished dark mode. Mirrors the same three-state contract
+ * as tokens.css: system by default, overridden by an explicit choice. */
+:root {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Headings carry the display face; body text stays in the sans workhorse.
+ * Set here once rather than per component, so a screen never has to reach for
+ * --font-display itself to look right. */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.015em;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+/* Digits that sit in a column must line up — scores, counts, percentages,
+ * durations. Applied to the data face globally so no call site has to
+ * remember it. */
+code,
+kbd,
+samp,
+pre,
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+/* Visible keyboard focus everywhere, no exceptions — interface standard. This
+ * is the single global focus treatment; components lean on it rather than
+ * rolling their own, except where a custom-role element (the Table's row,
+ * the Select's listbox option) needs the same ring applied programmatically
+ * via a `.state-focus`/`is-active` class because it manages focus itself. */
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--color-accent-wash);
+  color: var(--color-accent-hover);
+}
+
+/* A brand lockup rendered inside page content, standing in for the sidebar's
+ * when the sidebar is not on screen. Above --breakpoint-sidebar-collapse the
+ * sidebar is visible and carries the wordmark itself, so a second one is a
+ * duplicate: production served "Discernive" twice on /, /login and
+ * /auth/verify at every width from 769px up.
+ *
+ * The breakpoint is written as `min-width: 769px` rather than a token because
+ * CSS custom properties cannot be used in a media query. It is the exact
+ * complement of AppShell's `max-width: 768px` block, which is what actually
+ * hides the sidebar — the two must be edited together, and the shell's comment
+ * says so as well. */
+.brand-standin {
+  display: flex;
+}
+
+@media (min-width: 769px) {
+  .brand-standin {
+    display: none;
+  }
+}
+
+/* Visually-hidden but screen-reader-available — used for labels that would
+ * be redundant on a dense row but are still required for an accessible
+ * name (interface standard: "no bare placeholder standing in for a label"). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

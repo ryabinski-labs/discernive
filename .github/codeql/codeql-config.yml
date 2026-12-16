@@ -1,0 +1,18 @@
+name: Discernive CodeQL configuration
+
+paths-ignore:
+  - skills/**
+  - samples/**
+  - "**/node_modules/**"
+  - "**/dist/**"
+  - "**/coverage/**"
+  - "**/testdata/**"
+  - "**/__tests__/**"
+  - "**/*.test.ts"
+  - "**/*.test.go"
+  - "**/*_test.go"
+  - "runner/fixtures/**"
+  - "scripts/ground-truth/**"
+  - "scripts/qa-e2e.mjs"
+  - "scripts/ui-screenshot.mjs"
+  - ".github/scripts/**"

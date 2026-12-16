@@ -1,0 +1,149 @@
+{
+  "run_id": "test-run",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "live",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "tasky-cli is a command-line client for creating and listing Tasky tasks.",
+    "detected_stack": {
+      "languages": [
+        "typescript"
+      ],
+      "frameworks": [],
+      "auth_mechanism": "none",
+      "payment_provider": "none",
+      "third_party_deps": []
+    },
+    "capabilities": [
+      {
+        "capability_key": "cli:tasky-add:add-task",
+        "name": "Add task",
+        "description": "Creates a new incomplete task and persists it.",
+        "surface": "cli",
+        "entry_points": [
+          "src/commands/add.ts"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Running \"tasky add <title>\" creates a new incomplete task and persists it.",
+        "acceptance_criteria": [
+          "Running \"tasky add <title>\" exits 0 and the task appears in \"tasky list\".",
+          "Running \"tasky add\" with an empty title exits non-zero and creates no task."
+        ],
+        "doc_references": [
+          "README.md#commands"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-06T12:00:00.000Z"
+      },
+      {
+        "capability_key": "cli:tasky-list:list-tasks",
+        "name": "List tasks",
+        "description": "Prints every open task.",
+        "surface": "cli",
+        "entry_points": [
+          "src/commands/list.ts"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Running \"tasky list\" prints every open (not-done) task, one per line.",
+        "acceptance_criteria": [
+          "Running \"tasky list\" after adding a task prints that task's title."
+        ],
+        "doc_references": [
+          "README.md#commands"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-06T12:00:00.000Z"
+      }
+    ]
+  },
+  "comprehension_notes": [
+    "Both commands import a store module (src/store.ts) not present in the digest, so whether tasks persist to a local file or a remote API could not be confirmed."
+  ],
+  "target_env_status": "provisioning_failed",
+  "dimension_results": [
+    {
+      "capability_key": "cli:tasky-add:add-task",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "cli:tasky-add:add-task",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "cli:tasky-list:list-tasks",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "cli:tasky-list:list-tasks",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    }
+  ],
+  "findings": [],
+  "unconfirmed_observations": [],
+  "dropped": [],
+  "testing_notes": [
+    "Target environment could not be provisioned (invalid_configuration: No environment provider was configured for this run.); every capability is blocked.",
+    "The testing phase exercised 0 of 2 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 10,
+    "threshold_usd": 10,
+    "spent_usd": 0.019,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [
+    {
+      "phase": "provisioning",
+      "reason": "invalid_configuration: No environment provider was configured for this run."
+    },
+    {
+      "phase": "testing",
+      "reason": "The testing phase exercised 0 of 2 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run."
+    }
+  ],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 10,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 2,
+    "capabilities_selected": 2,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-08-06T12:00:00.000Z",
+  "elapsed_ms": 0
+}

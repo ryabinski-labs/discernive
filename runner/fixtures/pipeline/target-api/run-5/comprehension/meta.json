@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "target-api/run-5-comprehension",
+  "project": "../samples/target-api",
+  "run_id": "target-api-gemini-5-comprehension",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "77084f97f08109376086e182aeafcbec5043c73b4e5066597d058f87c2d6a993",
+  "cost_usd": 0.3048996,
+  "message_count": 3,
+  "started_at": "2026-08-15T06:12:51.725Z",
+  "completed_at": "2026-08-15T06:15:05.752Z",
+  "capture": "live"
+}

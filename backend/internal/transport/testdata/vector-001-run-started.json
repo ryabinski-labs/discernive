@@ -1,0 +1,16 @@
+{
+  "description": "minimal run.started event, empty payload object",
+  "secret": "b5f187cfdc578349d048aedf3e9554b73f5d5ede1fd3779bc288507058e0763d",
+  "envelope": {
+    "version": "1",
+    "run_id": "RUN#01J9Z6K4P0G3W8N2X5T7Q1R4V6",
+    "issued_at": 1751000000,
+    "nonce": "n-2f7a1c8e",
+    "payload": {
+      "type": "run.started",
+      "data": {}
+    }
+  },
+  "signature": "f4374d74e8aba2923f1ff525ba95e163cfc4e63256809a75e47a1f940a151d11",
+  "timestamp": "1751000000"
+}

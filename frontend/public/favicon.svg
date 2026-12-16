@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Discernive">
+  <title>Discernive</title>
+  <!--
+    The same dial-and-check motif AppWordmark.vue draws: a measurement dial
+    (partial ring) with a pass check over it. Two deliberate differences from
+    the in-app mark, both optical-size decisions rather than style drift:
+
+      - the ring is 3.2 wide at 85% opacity, not 2 at 50%. At a 16px tab slot
+        the wordmark's faint hairline dissolves into the tile and the mark
+        reads as a smudge; at this weight the ring survives.
+      - the check is pulled in to 12.2-19.8 so its caps clear the ring. In the
+        wordmark they nearly touch, which is fine at 24px and merges into one
+        blob below that.
+
+    Colors are the two accent pairs from src/styles/tokens.css, not new values.
+    A favicon is its own document: it cannot read the app's custom properties
+    and no [data-theme] stamp reaches it, so prefers-color-scheme is the only
+    hook available here — an explicit in-app theme toggle will not move it.
+    The presentation attributes below repeat the light pair so the mark still
+    paints if the CSS is dropped.
+  -->
+  <style>
+    .tile { fill: #0a6b7c; }
+    .mark { stroke: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #2bd4ec; }
+      .mark { stroke: #04222a; }
+    }
+  </style>
+  <rect class="tile" width="32" height="32" rx="7" fill="#0a6b7c" />
+  <circle
+    class="mark"
+    cx="16"
+    cy="16"
+    r="10.8"
+    fill="none"
+    stroke="#ffffff"
+    stroke-opacity="0.85"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-dasharray="51 17"
+    transform="rotate(-90 16 16)"
+  />
+  <path
+    class="mark"
+    d="M12.2 16.3 L14.8 18.9 L19.8 13.3"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

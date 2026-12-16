@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!--
+    Source for apple-touch-icon.png. Square and fully opaque on purpose: iOS
+    applies its own squircle mask and paints no ground behind the image, so a
+    pre-rounded or transparent icon gets a dark fringe on the home screen.
+    Rendered at 180px, where the mark's own proportions from public/favicon.svg
+    hold up without the small-size thickening, so the ring returns to the
+    wordmark's lighter weight.
+  -->
+  <rect width="32" height="32" fill="#0a6b7c" />
+  <circle
+    cx="16"
+    cy="16"
+    r="10.4"
+    fill="none"
+    stroke="#ffffff"
+    stroke-opacity="0.6"
+    stroke-width="2.4"
+    stroke-linecap="round"
+    stroke-dasharray="49 16.3"
+    transform="rotate(-90 16 16)"
+  />
+  <path
+    d="M11.4 16.4 L14.6 19.6 L20.6 12.6"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="2.9"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

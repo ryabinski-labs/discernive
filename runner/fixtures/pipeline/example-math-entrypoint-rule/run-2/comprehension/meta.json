@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "example-math-entrypoint-rule/run-2-comprehension",
+  "project": "/private/tmp/claude-501/-Users-cigan-Documents-projects-testing-platform/b6a03c78-9705-4f67-a4ec-e2d1d37f9434/scratchpad/mm-src",
+  "run_id": "example-math-entrypoint-rule-2-comprehension",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "707a3e6c2ee5c89c23ae0fcebd9dc5a57ada819a9e9d2284de550e03395af4ca",
+  "cost_usd": 1.4271247999999996,
+  "message_count": 3,
+  "started_at": "2026-08-24T22:59:21.390Z",
+  "completed_at": "2026-08-24T23:07:00.504Z",
+  "capture": "live"
+}

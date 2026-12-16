@@ -1,0 +1,62 @@
+{
+  "$schema": "./models.schema.json",
+  "chains": {
+    "deep": [
+      "gemini-3.1-pro-preview",
+      "gemini-3.8-flash",
+      "gemini-2.5-flash"
+    ],
+    "fast": [
+      "gemini-2.5-flash",
+      "gemini-3.8-flash"
+    ]
+  },
+  "pricing": {
+    "gemini-3.1-pro-preview": {
+      "inputPerMillion": 2,
+      "outputPerMillion": 12,
+      "cachedInputPerMillion": 0.2,
+      "longContext": {
+        "aboveInputTokens": 200000,
+        "inputPerMillion": 4,
+        "outputPerMillion": 18,
+        "cachedInputPerMillion": 0.4
+      }
+    },
+    "gemini-3.8-flash": {
+      "inputPerMillion": 0.75,
+      "outputPerMillion": 3.75,
+      "cachedInputPerMillion": 0.075
+    },
+    "gemini-3.7-flash": {
+      "inputPerMillion": 0.75,
+      "outputPerMillion": 3.75,
+      "cachedInputPerMillion": 0.075
+    },
+    "gemini-3.6-flash": {
+      "inputPerMillion": 0.75,
+      "outputPerMillion": 3.75,
+      "cachedInputPerMillion": 0.075
+    },
+    "gemini-3.5-flash": {
+      "inputPerMillion": 1.5,
+      "outputPerMillion": 9,
+      "cachedInputPerMillion": 0.15
+    },
+    "gemini-2.5-pro": {
+      "inputPerMillion": 1.25,
+      "outputPerMillion": 10,
+      "cachedInputPerMillion": 0.31
+    },
+    "gemini-2.5-flash": {
+      "inputPerMillion": 0.3,
+      "outputPerMillion": 2.5,
+      "cachedInputPerMillion": 0.03
+    },
+    "gemini-2.5-flash-lite": {
+      "inputPerMillion": 0.1,
+      "outputPerMillion": 0.4,
+      "cachedInputPerMillion": 0.01
+    }
+  }
+}

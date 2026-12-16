@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "target-cli-post-rule-comprehension",
+  "project": "../samples/target-cli",
+  "run_id": "target-cli-post-rule-comprehension",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "34be9fe1ef4a1d054f0c7418dd12755d7af3b268e3b117f1e2d3ef3a2e318d8e",
+  "cost_usd": 0.4166558,
+  "message_count": 3,
+  "started_at": "2026-08-20T12:02:24.275Z",
+  "completed_at": "2026-08-20T12:05:41.372Z",
+  "capture": "live"
+}

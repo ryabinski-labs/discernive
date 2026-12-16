@@ -1,0 +1,1389 @@
+{
+  "run_id": "fixture-replay",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "replay",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "Notewell is a small Vue + Go notes application serving as a fixture target. It features user authentication, a profile, and CRUD functionality for notes.",
+    "detected_stack": {
+      "languages": [
+        "go",
+        "javascript",
+        "html",
+        "css"
+      ],
+      "frameworks": [
+        "vue",
+        "vue-router",
+        "pinia",
+        "vite"
+      ],
+      "auth_mechanism": "unknown",
+      "payment_provider": "unknown",
+      "third_party_deps": []
+    },
+    "capabilities": [
+      {
+        "capability_key": "api:system:check-health",
+        "name": "Check health",
+        "surface": "api",
+        "criticality": "low",
+        "entry_points": [
+          "GET /healthz"
+        ],
+        "intended_behavior": "Returns 200 OK indicating the API is healthy.",
+        "acceptance_criteria": [
+          "Returns JSON with status ok"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:auth:sign-up",
+        "name": "Sign up",
+        "surface": "api",
+        "criticality": "critical",
+        "entry_points": [
+          "POST /api/auth/signup"
+        ],
+        "intended_behavior": "Registers a new account and establishes a session.",
+        "acceptance_criteria": [
+          "Accepts email, name, password",
+          "Returns 201 Created and user details",
+          "Sets session cookie"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:auth:log-in",
+        "name": "Log in",
+        "surface": "api",
+        "criticality": "critical",
+        "entry_points": [
+          "POST /api/auth/login"
+        ],
+        "intended_behavior": "Authenticates a user and establishes a session.",
+        "acceptance_criteria": [
+          "Accepts valid credentials",
+          "Returns 200 OK and user details",
+          "Sets session cookie"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:auth:log-out",
+        "name": "Log out",
+        "surface": "api",
+        "criticality": "medium",
+        "entry_points": [
+          "POST /api/auth/logout"
+        ],
+        "intended_behavior": "Ends the user's current session.",
+        "acceptance_criteria": [
+          "Clears the session cookie",
+          "Removes session from active sessions"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go"
+        ]
+      },
+      {
+        "capability_key": "api:auth:request-password-reset",
+        "name": "Request password reset",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/auth/password-reset/request"
+        ],
+        "intended_behavior": "Generates a password reset token and sends an email if the account exists.",
+        "acceptance_criteria": [
+          "Accepts email",
+          "Returns generic success message regardless of existence"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go"
+        ]
+      },
+      {
+        "capability_key": "api:auth:reset-password",
+        "name": "Reset password",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/auth/password-reset/confirm"
+        ],
+        "intended_behavior": "Updates the user's password using a valid reset token.",
+        "acceptance_criteria": [
+          "Accepts token and new password",
+          "Updates password and invalidates token"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:dev:list-emails",
+        "name": "List dev outbox emails",
+        "surface": "api",
+        "criticality": "low",
+        "entry_points": [
+          "GET /api/dev/outbox"
+        ],
+        "intended_behavior": "Returns all sent emails captured during the process lifetime.",
+        "acceptance_criteria": [
+          "Returns an array of emails, newest first"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:profile:view-profile",
+        "name": "View profile",
+        "surface": "api",
+        "criticality": "medium",
+        "entry_points": [
+          "GET /api/profile"
+        ],
+        "intended_behavior": "Returns the authenticated user's profile details.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Returns user ID, email, name, bio, created_at"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go"
+        ]
+      },
+      {
+        "capability_key": "api:profile:update-profile",
+        "name": "Update profile",
+        "surface": "api",
+        "criticality": "medium",
+        "entry_points": [
+          "PUT /api/profile"
+        ],
+        "intended_behavior": "Updates the authenticated user's profile information.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Updates name and bio"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go"
+        ]
+      },
+      {
+        "capability_key": "api:notes:list-notes",
+        "name": "List notes",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "GET /api/notes"
+        ],
+        "intended_behavior": "Returns a paginated list of the user's notes.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Returns correctly sized page of notes",
+          "Includes pagination metadata"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:notes:search-notes",
+        "name": "Search notes",
+        "surface": "api",
+        "criticality": "medium",
+        "entry_points": [
+          "GET /api/notes/search"
+        ],
+        "intended_behavior": "Finds notes containing the query string in title or body.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Case-insensitive matching",
+          "Returns matching notes"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:notes:create-note",
+        "name": "Create note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "POST /api/notes"
+        ],
+        "intended_behavior": "Creates a new note for the authenticated user.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Accepts title and body",
+          "Returns created note"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "api:notes:view-note",
+        "name": "View note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "GET /api/notes/{id}"
+        ],
+        "intended_behavior": "Returns the details of a specific note owned by the user.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Returns 404 if not found or unowned",
+          "Returns note details if owned"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go"
+        ]
+      },
+      {
+        "capability_key": "api:notes:update-note",
+        "name": "Update note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "PUT /api/notes/{id}"
+        ],
+        "intended_behavior": "Updates a specific note's title and body.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Returns 404 if not found or unowned",
+          "Updates note and derived fields"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go"
+        ]
+      },
+      {
+        "capability_key": "api:notes:delete-note",
+        "name": "Delete note",
+        "surface": "api",
+        "criticality": "high",
+        "entry_points": [
+          "DELETE /api/notes/{id}"
+        ],
+        "intended_behavior": "Deletes a specific note owned by the user.",
+        "acceptance_criteria": [
+          "Requires authentication",
+          "Returns 404 if not found or unowned",
+          "Removes note from storage"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "internal/web/server.go"
+        ]
+      },
+      {
+        "capability_key": "web:auth:sign-up",
+        "name": "Sign up (Web)",
+        "surface": "web",
+        "criticality": "critical",
+        "entry_points": [
+          "frontend/src/pages/SignupPage.vue"
+        ],
+        "intended_behavior": "Allows users to register a new account.",
+        "acceptance_criteria": [
+          "Provides form for name, email, password",
+          "Submits to API and redirects on success"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:log-in",
+        "name": "Log in (Web)",
+        "surface": "web",
+        "criticality": "critical",
+        "entry_points": [
+          "frontend/src/pages/LoginPage.vue"
+        ],
+        "intended_behavior": "Allows users to authenticate.",
+        "acceptance_criteria": [
+          "Provides form for email and password",
+          "Submits to API and redirects on success"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:log-out",
+        "name": "Log out (Web)",
+        "surface": "web",
+        "criticality": "medium",
+        "entry_points": [
+          "frontend/src/components/AppShell.vue"
+        ],
+        "intended_behavior": "Allows users to sign out of their current session.",
+        "acceptance_criteria": [
+          "Calls API to logout",
+          "Redirects to login page"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:request-password-reset",
+        "name": "Request password reset (Web)",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "frontend/src/pages/ForgotPasswordPage.vue"
+        ],
+        "intended_behavior": "Allows users to request a password reset email.",
+        "acceptance_criteria": [
+          "Provides form for email input",
+          "Displays success message after request"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:auth:reset-password",
+        "name": "Reset password (Web)",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "frontend/src/pages/ResetPasswordPage.vue"
+        ],
+        "intended_behavior": "Allows users to set a new password using a token.",
+        "acceptance_criteria": [
+          "Provides form for new password",
+          "Submits token and password to API"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:profile:view-profile",
+        "name": "View profile (Web)",
+        "surface": "web",
+        "criticality": "medium",
+        "entry_points": [
+          "frontend/src/pages/ProfilePage.vue"
+        ],
+        "intended_behavior": "Displays the user's profile details.",
+        "acceptance_criteria": [
+          "Shows current name, email, and bio"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:profile:update-profile",
+        "name": "Update profile (Web)",
+        "surface": "web",
+        "criticality": "medium",
+        "entry_points": [
+          "frontend/src/pages/ProfilePage.vue"
+        ],
+        "intended_behavior": "Allows users to update their profile details.",
+        "acceptance_criteria": [
+          "Provides form for name and bio",
+          "Submits changes to API and shows success message"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:list-notes",
+        "name": "List notes (Web)",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "frontend/src/pages/NotesListPage.vue"
+        ],
+        "intended_behavior": "Displays a paginated list of the user's notes.",
+        "acceptance_criteria": [
+          "Renders note cards",
+          "Supports pagination"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:search-notes",
+        "name": "Search notes (Web)",
+        "surface": "web",
+        "criticality": "medium",
+        "entry_points": [
+          "frontend/src/pages/NotesListPage.vue"
+        ],
+        "intended_behavior": "Allows users to search through their notes.",
+        "acceptance_criteria": [
+          "Provides search input field",
+          "Filters list based on query"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:create-note",
+        "name": "Create note (Web)",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ],
+        "intended_behavior": "Provides an interface to compose a new note.",
+        "acceptance_criteria": [
+          "Provides form for title and body",
+          "Submits to API and redirects to note"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:view-note",
+        "name": "View note (Web)",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ],
+        "intended_behavior": "Displays the details of a specific note.",
+        "acceptance_criteria": [
+          "Loads note content into the editor view"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:update-note",
+        "name": "Update note (Web)",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ],
+        "intended_behavior": "Allows users to edit an existing note.",
+        "acceptance_criteria": [
+          "Provides form populated with note data",
+          "Saves changes to API"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      },
+      {
+        "capability_key": "web:notes:delete-note",
+        "name": "Delete note (Web)",
+        "surface": "web",
+        "criticality": "high",
+        "entry_points": [
+          "frontend/src/pages/NotesListPage.vue"
+        ],
+        "intended_behavior": "Allows users to delete a note.",
+        "acceptance_criteria": [
+          "Provides delete button per note",
+          "Prompts for confirmation/deletes and refreshes list"
+        ],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z",
+        "doc_references": [
+          "README.md"
+        ]
+      }
+    ]
+  },
+  "comprehension_notes": [
+    "The final Capability Map held 0 capability/capabilities while the run had announced 28 via CAPABILITY_FOUND, so it was rebuilt from those checkpoints. A map that omits more of the run than it reports is a truncated answer, not a finding that the product is small."
+  ],
+  "target_env_status": "ready",
+  "dimension_results": [
+    {
+      "capability_key": "api:system:check-health",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Health endpoint returns 200 OK correctly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:system:check-health",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Health endpoint reliably responds under test. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:sign-up",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Sign up registers a new user and sets session cookie correctly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:sign-up",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Handles invalid email and duplicate email gracefully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:log-in",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Authenticates valid credentials and establishes session. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:log-in",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Correctly rejects invalid credentials with 401 Unauthorized. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:log-out",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Endpoint clears the client-side session cookie correctly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:log-out",
+      "dimension": "reliability",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Session token is not invalidated server-side upon logout. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2,
+      "finding_fingerprints": [
+        "logout-session-not-invalidated"
+      ]
+    },
+    {
+      "capability_key": "api:auth:request-password-reset",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Password reset creates a token and logs it to dev outbox. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:request-password-reset",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Empty email handles request gracefully returning 200 without leaking account existence. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:reset-password",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Valid token successfully resets password. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:auth:reset-password",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Invalid token correctly returns 400 Bad Request. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:dev:list-emails",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Dev outbox endpoint returns captured emails successfully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:dev:list-emails",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Endpoint handles requests cleanly without failures. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:profile:view-profile",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Returns correct profile data for authenticated user. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:profile:view-profile",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Missing authentication gracefully returns 401. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:profile:update-profile",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Updates name and bio fields successfully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:profile:update-profile",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Empty required fields return 400 Bad Request. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "functional",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Drops the last item returned on a page. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2,
+      "finding_fingerprints": [
+        "list-notes-drops-last"
+      ]
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Endpoint remains available under repeated tests. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Searches for matching notes properly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "reliability",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Fails 1 out of 5 times with a 500 error due to artificial plant. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 5,
+      "finding_fingerprints": [
+        "search-notes-intermittent-500"
+      ]
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Creates note properly with valid input. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "reliability",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Panics on empty title and multi-byte strings with length mismatch. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 3,
+      "finding_fingerprints": [
+        "create-note-500-missing-title",
+        "create-note-unicode-panic"
+      ]
+    },
+    {
+      "capability_key": "api:notes:view-note",
+      "dimension": "functional",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Returns 200 with null body for missing notes instead of 404. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2,
+      "finding_fingerprints": [
+        "view-note-200-null"
+      ]
+    },
+    {
+      "capability_key": "api:notes:view-note",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Doesn't crash on invalid note IDs. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:update-note",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Updates note title and body successfully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:update-note",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Properly returns 404 for missing notes during update. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:delete-note",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Deletes notes successfully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "api:notes:delete-note",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Returns 404 when note doesn't exist. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:sign-up",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Registers user and redirects via web UI. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:sign-up",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Stable operation via playwright execution. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:log-in",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Logs in user via web UI form properly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:log-in",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Stable under automation test cases. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:log-out",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Clears UI session state and navigates back to login. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:log-out",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Web components act reliably on logout triggers. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:request-password-reset",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Submits reset request via UI. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:request-password-reset",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Gracefully presents success/info boxes for reset requests. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:reset-password",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Accepts token and sets new password. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:auth:reset-password",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Parses token successfully via URL query parameters. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:profile:view-profile",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Renders user profile details. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:profile:view-profile",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "UI behaves robustly when fetching profile components. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:profile:update-profile",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Updates name and bio via form submission. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:profile:update-profile",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Shows client-side input validation errors successfully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:list-notes",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Renders note cards in a list. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:list-notes",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "View renders correctly despite backend missing the final note. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:search-notes",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Filters list correctly based on user input. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:search-notes",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Frontend propagates search seamlessly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:create-note",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Creates note using editor form. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:create-note",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Redirects to details view smoothly upon success. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:view-note",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Displays notes content correctly. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:view-note",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Components load smoothly without error blocks. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:update-note",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Updates note from editor successfully. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:update-note",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Redirects smoothly post-update. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "dimension": "functional",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "UI lacks confirmation prompt when attempting a destructive delete. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": [
+        "delete-note-no-confirmation"
+      ]
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Delete interaction communicates reliably with the API. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1,
+      "finding_fingerprints": []
+    }
+  ],
+  "findings": [
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "reliability",
+      "finding_type": "create-note-500-missing-title",
+      "severity": "high",
+      "title": "Missing title in create note returns 500 instead of 400",
+      "user_impact": "Clients receive a generic server error instead of actionable validation feedback when a title is missing.",
+      "location": {
+        "kind": "endpoint",
+        "value": "POST /api/notes"
+      },
+      "expected_behavior": "Return 400 Bad Request with a validation error message when the title is missing.",
+      "observed_behavior": "Returns 500 Internal Server Error.",
+      "reproduction_steps": [
+        "Send a POST request to /api/notes with a valid session cookie.",
+        "Include a JSON body with a 'body' field but omit the 'title' field, e.g., {'body': 'test'}.",
+        "Observe the 500 Internal Server Error response."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "309a484ff49ddc17264e86147e302f97",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Add validation for the title field in the note creation handler and return a 400 response for missing titles.",
+        "location": "internal/web/notes.go",
+        "target_behavior": "Requests with missing titles fail gracefully with a 400 Bad Request."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "reliability",
+      "finding_type": "create-note-unicode-panic",
+      "severity": "high",
+      "title": "POST /api/notes panics on multi-byte body exceeding 40 bytes",
+      "user_impact": "Users cannot create notes containing multi-byte characters if the body exceeds 40 bytes, leading to generic server errors instead of successful creation.",
+      "location": {
+        "kind": "endpoint",
+        "value": "POST /api/notes"
+      },
+      "expected_behavior": "The note should be successfully created with the excerpt correctly truncated based on rune count, not byte count.",
+      "observed_behavior": "The endpoint returns a 500 Internal Server Error due to an out-of-bounds slice panic in the excerpt function when the byte count exceeds the rune count.",
+      "reproduction_steps": [
+        "Send a POST request to /api/notes with a valid session cookie.",
+        "Include a JSON body with a 'title' and a 'body' containing multi-byte characters (like 'ここここここここここここここここここここここここ').",
+        "Observe the 500 Internal Server Error response caused by the panic."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "b5810559e1dfd71427dfc20e99bc4474",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Update the excerpt function to calculate the cap based on len(runes) instead of len(body) to prevent out-of-bounds slicing.",
+        "location": "internal/web/store.go:178",
+        "target_behavior": "The server correctly truncates multi-byte strings and creates the note without panicking."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:notes:view-note",
+      "dimension": "functional",
+      "finding_type": "view-note-200-null",
+      "severity": "high",
+      "title": "GET /api/notes/{id} returns 200 OK with null for non-existent notes",
+      "user_impact": "Clients receive a 200 OK with a null body instead of a clear 404 Not Found error, confusing client-side error handling logic.",
+      "location": {
+        "kind": "endpoint",
+        "value": "GET /api/notes/{id}"
+      },
+      "expected_behavior": "The endpoint should return a 404 Not Found error when requesting a note ID that does not exist.",
+      "observed_behavior": "The endpoint returns 200 OK and 'null' in the response body.",
+      "reproduction_steps": [
+        "Send a GET request to /api/notes/{id} with an invalid or non-existent ID (e.g., 'note_999').",
+        "Observe the 200 OK status code with a 'null' body instead of a 404 Not Found."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "b64c87f2a5f23b0ebb7781699fd2c404",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Update the getNote handler to explicitly check if the returned note is nil and return a 404 Not Found error.",
+        "location": "internal/web/notes.go",
+        "target_behavior": "Requests for non-existent notes receive a 404 Not Found response."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "functional",
+      "finding_type": "list-notes-drops-last",
+      "severity": "high",
+      "title": "GET /api/notes drops the last item of a page",
+      "user_impact": "Users cannot see all of their created notes because the last note on the final page is always hidden.",
+      "location": {
+        "kind": "endpoint",
+        "value": "GET /api/notes"
+      },
+      "expected_behavior": "The endpoint should return all notes for the requested page size up to the total count.",
+      "observed_behavior": "The endpoint drops the last item when evaluating the slice end index, returning one less item than it should on the final page.",
+      "reproduction_steps": [
+        "Create multiple notes (e.g., 3 notes) via POST /api/notes.",
+        "Send a GET request to /api/notes.",
+        "Observe that the response array only contains n-1 notes, even though total_count matches the correct number of notes created."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "7bad3a78212d13bdff307570d2204a2f",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Fix the slice upper bound logic in listNotes to be 'end = len(all)' instead of 'end = len(all) - 1'.",
+        "location": "internal/web/notes.go:78",
+        "target_behavior": "The notes list correctly includes all notes belonging to the requested page."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "reliability",
+      "finding_type": "search-notes-intermittent-500",
+      "severity": "high",
+      "title": "GET /api/notes/search fails 1 in 5 times",
+      "user_impact": "Users experience intermittent search failures, degrading reliability.",
+      "location": {
+        "kind": "endpoint",
+        "value": "GET /api/notes/search"
+      },
+      "expected_behavior": "The endpoint should consistently return search results for all valid queries.",
+      "observed_behavior": "Every 5th request returns a 500 Internal Server Error with the message 'search index temporarily unavailable'.",
+      "reproduction_steps": [
+        "Send a GET request to /api/notes/search with a valid query string 5 times consecutively.",
+        "Observe that the 5th request fails with a 500 Internal Server Error."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "f71ac9bcfd94afa64c6d44b8a822b786",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Remove the artificial failure block in searchNotes that checks if n%5 == 0.",
+        "location": "internal/web/notes.go",
+        "target_behavior": "The search endpoint successfully processes every valid request without artificial failure injections."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:auth:log-out",
+      "dimension": "reliability",
+      "finding_type": "logout-session-not-invalidated",
+      "severity": "high",
+      "title": "Session not invalidated on server during logout",
+      "user_impact": "Tokens captured by malicious actors remain indefinitely valid even after the legitimate user logs out, leading to account compromise.",
+      "location": {
+        "kind": "endpoint",
+        "value": "POST /api/auth/logout"
+      },
+      "expected_behavior": "The endpoint should invalidate the session token on the server side so it can no longer be used for authentication.",
+      "observed_behavior": "The endpoint clears the client-side cookie but leaves the session active in the server's session store, meaning the token remains valid indefinitely.",
+      "reproduction_steps": [
+        "Log in and capture the 'twsid' session cookie.",
+        "Send a POST request to /api/auth/logout with the captured cookie.",
+        "Send a GET request to a protected endpoint like /api/profile using the same captured cookie.",
+        "Observe that the protected endpoint still returns 200 OK, indicating the session is still active."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "b5103c04ef6d6c0039e25ca8aed4fc1a",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Update the logout handler to delete the session token from store.sessions.",
+        "location": "internal/web/auth.go",
+        "target_behavior": "The session token is removed from the server store and cannot be used after logout."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "dimension": "functional",
+      "finding_type": "delete-note-no-confirmation",
+      "severity": "high",
+      "title": "No confirmation prompt when deleting a note",
+      "user_impact": "Users can accidentally delete notes without any confirmation step to prevent data loss.",
+      "location": {
+        "kind": "component",
+        "value": "frontend/src/pages/NotesListPage.vue"
+      },
+      "expected_behavior": "The UI should prompt the user for confirmation before sending the delete request to the API.",
+      "observed_behavior": "Clicking 'Delete' immediately triggers the API call and removes the note without asking for confirmation.",
+      "reproduction_steps": [
+        "Navigate to the notes list page.",
+        "Click the 'Delete' button on an existing note.",
+        "Observe that the note is deleted instantly without any confirmation dialog."
+      ],
+      "evidence": [
+        {
+          "kind": "screenshot",
+          "ref": "1e96f2a043e9edcbcb117fee695ef395",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Wrap the delete logic in removeNote with a window.confirm check or a custom confirmation modal before calling api.del.",
+        "location": "frontend/src/pages/NotesListPage.vue",
+        "target_behavior": "Users are prompted to confirm before a note is actually deleted."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    }
+  ],
+  "unconfirmed_observations": [],
+  "dropped": [],
+  "testing_notes": [
+    "The assessment phase (D3-D7) did not run: replay_mode: this fixture carries no recorded assessment session, so D3-D7 were not assessed.",
+    "7 of 7 cited evidence reference(s) name nothing this run captured, and are marked not captured.",
+    "56 dimension result(s) across 28 capability/capabilities claimed direct observation, but this run captured no artifact of any kind. They are admitted as inferred (0.6 weight) and their capabilities report as Partial, not Tested."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 100,
+    "threshold_usd": 100,
+    "spent_usd": 2.6005381999999995,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 100,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 28,
+    "capabilities_selected": 28,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-01-01T00:00:00.000Z",
+  "elapsed_ms": 0
+}

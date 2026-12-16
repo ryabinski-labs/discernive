@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "example-math-action-rule/run-4-comprehension",
+  "project": "/private/tmp/claude-501/-Users-cigan-Documents-projects-testing-platform/b6a03c78-9705-4f67-a4ec-e2d1d37f9434/scratchpad/mm-src",
+  "run_id": "example-math-action-rule-4-comprehension",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "2d4f1cf666d706ae5231e897866f7b6d5a01b295b169d437205206048b7820f8",
+  "cost_usd": 0.9302756,
+  "message_count": 5,
+  "started_at": "2026-08-24T22:04:44.216Z",
+  "completed_at": "2026-08-24T22:10:59.190Z",
+  "capture": "live"
+}

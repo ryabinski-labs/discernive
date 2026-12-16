@@ -1,0 +1,410 @@
+{
+  "findings": [
+    {
+      "capability_key": "api:orders:list-orders",
+      "dimension": "functional",
+      "finding_type": "pagination-offset-error",
+      "severity": "high",
+      "title": "GET /v1/orders page=1 skips the first page_size orders",
+      "user_impact": "A user paging through their orders never sees the oldest page_size orders on any page, and the true last page (per the correctly reported total_pages) comes back empty.",
+      "location": {
+        "kind": "endpoint",
+        "value": "GET /v1/orders"
+      },
+      "expected_behavior": "page=1&page_size=5 returns the first 5 orders created, oldest first; the last page per total_pages contains the remaining orders.",
+      "observed_behavior": "page=1&page_size=5 returns ord_6..ord_8 (skipping ord_1..ord_5 entirely), and the true last page comes back empty.",
+      "reproduction_steps": [
+        "Seed 8 orders in creation order (ord_1..ord_8).",
+        "GET /v1/orders?page=1&page_size=5 with a valid X-API-Key.",
+        "Observe the response body contains ord_6..ord_8, not ord_1..ord_5.",
+        "GET /v1/orders?page=2&page_size=5 and observe an empty page despite meta.total_pages indicating more data."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "evidence/target-api/list-orders-page1.json",
+          "caption": "GET /v1/orders?page=1&page_size=5 response body"
+        },
+        {
+          "kind": "api_response",
+          "ref": "evidence/target-api/list-orders-page2.json",
+          "caption": "GET /v1/orders?page=2&page_size=5 response body \u2014 empty despite total_pages"
+        }
+      ],
+      "recommendation": {
+        "summary": "Compute the pagination offset as (page-1)*page_size instead of page*page_size.",
+        "location": "internal/api/orders.go \u2014 ListOrders handler",
+        "target_behavior": "page=1 returns the first page_size orders; the page indicated by total_pages is the last non-empty page."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:orders:create-order",
+      "dimension": "reliability",
+      "finding_type": "idempotency-key-ignored",
+      "severity": "high",
+      "title": "POST /v1/orders ignores the Idempotency-Key header, creating duplicate orders on retry",
+      "user_impact": "A client retrying a timed-out create-order request (the documented, recommended way to retry safely) is billed/ships twice instead of once.",
+      "location": {
+        "kind": "endpoint",
+        "value": "POST /v1/orders"
+      },
+      "expected_behavior": "openapi.yaml documents that a repeated Idempotency-Key header returns the original order instead of creating a new one.",
+      "observed_behavior": "Two POST /v1/orders requests carrying the same Idempotency-Key value create two distinct orders with different ids.",
+      "reproduction_steps": [
+        "POST /v1/orders with Idempotency-Key: retry-abc123 and a valid body; record the returned order id.",
+        "Repeat the exact same request (same Idempotency-Key, same body).",
+        "Observe the second response returns a different order id instead of the first order.",
+        "Repeated a third time from a clean order set with the same result."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "evidence/target-api/create-order-attempt-1.json",
+          "caption": "First POST /v1/orders response"
+        },
+        {
+          "kind": "api_response",
+          "ref": "evidence/target-api/create-order-attempt-2.json",
+          "caption": "Second POST /v1/orders response with the same Idempotency-Key \u2014 a different order id"
+        }
+      ],
+      "recommendation": {
+        "summary": "Read the Idempotency-Key header, store it against the created order, and return the original order on a repeated key instead of inserting a new row.",
+        "location": "internal/api/orders.go \u2014 CreateOrder handler",
+        "target_behavior": "A repeated Idempotency-Key value returns the original order; no duplicate is created."
+      },
+      "effort_estimate": "M",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:reports:view-daily-report",
+      "dimension": "reliability",
+      "finding_type": "unhandled-panic-on-invalid-date",
+      "severity": "medium",
+      "title": "GET /v1/reports/daily returns a raw 500 instead of 400 for a malformed date",
+      "user_impact": "A client that sends a malformed or missing date parameter gets an opaque server error instead of an actionable 400, and cannot distinguish its own bug from a service outage.",
+      "location": {
+        "kind": "endpoint",
+        "value": "GET /v1/reports/daily"
+      },
+      "expected_behavior": "A malformed or missing date query parameter returns 400 with the standard {\"error\":{\"code\":...,\"message\":...}} envelope.",
+      "observed_behavior": "date=banana (fewer than two dashes) returns 500 Internal Server Error; a recovery middleware keeps the process up, but the client still receives a raw 500.",
+      "reproduction_steps": [
+        "GET /v1/reports/daily?date=banana with a valid X-API-Key.",
+        "Observe a 500 Internal Server Error instead of 400.",
+        "Repeat with date= (empty) and confirm the same 500."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "evidence/target-api/daily-report-banana.json",
+          "caption": "GET /v1/reports/daily?date=banana \u2014 500 response"
+        },
+        {
+          "kind": "log",
+          "ref": "evidence/target-api/daily-report-panic.log",
+          "caption": "Server log showing the index-out-of-range panic recovered by middleware"
+        }
+      ],
+      "recommendation": {
+        "summary": "Validate the date query parameter's shape (or use time.Parse with a fixed layout) before indexing into it, and return 400 with the standard error envelope on failure.",
+        "location": "internal/api/reports.go \u2014 DailyReport handler",
+        "target_behavior": "date=banana and a missing date both return 400 with {\"error\":{\"code\":...,\"message\":...}}, never a 500."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:customers:create-customer",
+      "dimension": "reliability",
+      "finding_type": "inconsistent-error-envelope",
+      "severity": "low",
+      "title": "POST /v1/customers missing-name validation returns a bare string error, not the standard envelope",
+      "user_impact": "A client's generic error-envelope parser (built against every other endpoint's {\"error\":{\"code\":...,\"message\":...}} shape) fails to extract a message for this one validation failure.",
+      "location": {
+        "kind": "endpoint",
+        "value": "POST /v1/customers"
+      },
+      "expected_behavior": "Every failure in this service returns {\"error\":{\"code\":...,\"message\":...}} (internal/api/errors.go's writeError), including a missing name.",
+      "observed_behavior": "POST /v1/customers with a missing name returns {\"error\": \"name is required\"} \u2014 a bare string, not an object.",
+      "reproduction_steps": [
+        "POST /v1/customers with {\"email\":\"no-name@example.com\"} (no name field) and a valid X-API-Key.",
+        "Observe the response body is {\"error\": \"name is required\"}.",
+        "Repeat and confirm the same bare-string shape both times."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "evidence/target-api/create-customer-missing-name.json",
+          "caption": "POST /v1/customers response body with a missing name"
+        }
+      ],
+      "recommendation": {
+        "summary": "Route this validation failure through writeError like every other handler in the service, instead of encoding the message inline.",
+        "location": "internal/api/customers.go \u2014 CreateCustomer handler",
+        "target_behavior": "A missing name returns {\"error\":{\"code\":\"invalid_request\",\"message\":\"name is required\"}}, matching every other endpoint."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    }
+  ],
+  "unconfirmed_observations": [
+    {
+      "capability_key": "api:orders:view-order",
+      "dimension": "reliability",
+      "finding_type": "possible-stale-read-after-patch",
+      "severity": "medium",
+      "title": "Suspected stale read on GET /v1/orders/{id} immediately after a PATCH",
+      "user_impact": "If real, a client that updates an order's status and immediately re-fetches it could momentarily see the pre-update state.",
+      "location": {
+        "kind": "endpoint",
+        "value": "GET /v1/orders/{id}"
+      },
+      "expected_behavior": "GET /v1/orders/{id} immediately after PATCH /v1/orders/{id} reflects the just-written status.",
+      "observed_behavior": "On one occasion, a GET immediately following a PATCH appeared to return the pre-update status; three follow-up attempts (PATCH then immediate GET) all returned the correctly updated status.",
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "evidence/target-api/get-order-after-patch-sighting.json",
+          "caption": "The single GET response that appeared stale"
+        }
+      ],
+      "recommendation": {
+        "summary": "No fix recommended \u2014 could not be reproduced. If seen again, capture full request timing and concurrent-request logs.",
+        "location": "internal/api/orders.go \u2014 GetOrder / UpdateOrderStatus handlers",
+        "target_behavior": "A GET immediately following a PATCH always reflects the write."
+      },
+      "source": "unconfirmed",
+      "confidence": "partial"
+    }
+  ],
+  "dimension_results": [
+    {
+      "capability_key": "api:health:check-health",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:health:check-health passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:health:check-health",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:health:check-health passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:list-orders",
+      "dimension": "functional",
+      "score": 2,
+      "confidence": "tested",
+      "rationale": "Pagination is broken: page=1 skips the first page_size orders and the true last page is empty. See finding pagination-offset-error.",
+      "scenarios_run": 2,
+      "finding_fingerprints": [
+        "list-orders-pagination-offset-error"
+      ]
+    },
+    {
+      "capability_key": "api:orders:list-orders",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:list-orders passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:create-order",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:create-order passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:create-order",
+      "dimension": "reliability",
+      "score": 2,
+      "confidence": "tested",
+      "rationale": "The documented Idempotency-Key retry contract is not honored: a repeated key creates a second order. See finding idempotency-key-ignored.",
+      "scenarios_run": 2,
+      "finding_fingerprints": [
+        "create-order-idempotency-key-ignored"
+      ]
+    },
+    {
+      "capability_key": "api:orders:view-order",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:view-order passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:view-order",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "One stale-read sighting immediately after a PATCH could not be reproduced across 3 attempts; recorded separately as an unconfirmed observation and excluded from this score.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:update-order",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:update-order passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:update-order",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:update-order passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:delete-order",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:delete-order passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:delete-order",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:delete-order passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:list-order-items",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:list-order-items passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:list-order-items",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:list-order-items passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:create-order-item",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:create-order-item passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:create-order-item",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:orders:create-order-item passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:list-customers",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:customers:list-customers passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:list-customers",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:customers:list-customers passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:create-customer",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:customers:create-customer passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:create-customer",
+      "dimension": "reliability",
+      "score": 4,
+      "confidence": "tested",
+      "rationale": "Functionally correct, but the missing-name validation error bypasses the service's standard {\"error\":{...}} envelope. See finding inconsistent-error-envelope.",
+      "scenarios_run": 2,
+      "finding_fingerprints": [
+        "create-customer-inconsistent-error-envelope"
+      ]
+    },
+    {
+      "capability_key": "api:customers:view-customer",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:customers:view-customer passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:view-customer",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:customers:view-customer passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:delete-customer",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:customers:delete-customer passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:delete-customer",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:customers:delete-customer passed for reliability; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:reports:view-daily-report",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "tested",
+      "rationale": "All stated acceptance criteria for api:reports:view-daily-report passed for functional; a compound worst-case scenario (invalid input / boundary value) was also exercised with no defect observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:reports:view-daily-report",
+      "dimension": "reliability",
+      "score": 3,
+      "confidence": "tested",
+      "rationale": "A malformed date query parameter panics with an index-out-of-range instead of returning 400; a recovery middleware keeps the process up but the client still gets a raw 500. See finding unhandled-panic-on-invalid-date.",
+      "scenarios_run": 2,
+      "finding_fingerprints": [
+        "daily-report-unhandled-panic-on-invalid-date"
+      ]
+    }
+  ],
+  "dropped_count": 2
+}

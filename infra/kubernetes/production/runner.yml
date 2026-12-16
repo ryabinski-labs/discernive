@@ -1,0 +1,287 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: discernive-runner
+  namespace: default
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discernive-runner
+  namespace: default
+  labels:
+    app.kubernetes.io/name: discernive-runner
+    app.kubernetes.io/part-of: discernive
+spec:
+  replicas: ${RUNNER_REPLICAS}
+  # The runner has no HTTP surface, so there is no readinessProbe to say it is
+  # healthy — Kubernetes marks the pod Ready the moment the container starts.
+  # A container that exits a second later on a config guard therefore satisfies
+  # `kubectl rollout status` before it dies, and the deploy job goes green over
+  # a dispatcher that is already crash-looping. That is exactly what happened
+  # on 2026-08-12: the pod was reported "successfully rolled out" six seconds
+  # after "0 of 1 updated replicas are available", and every run sat queued for
+  # the next 13 hours behind a dispatcher that never stayed up.
+  #
+  # minReadySeconds makes the rollout gate mean what it appears to mean: the
+  # pod must stay Ready for this long before it counts toward availability, so
+  # a boot-crash fails the deploy instead of shipping behind it.
+  minReadySeconds: 30
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discernive-runner
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: discernive-runner
+        app.kubernetes.io/part-of: discernive
+    spec:
+      serviceAccountName: discernive-runner
+      # The runner executes repository-supplied code. Before this dedicated
+      # pool existed it could be scheduled wherever there was room and share a
+      # kernel with unrelated cluster workloads (including ingress,
+      # certificate-management, and other services' credentials).
+      #
+      # This is blast-radius reduction, not isolation. It changes who shares
+      # the kernel, not whether the kernel is shared. It does not satisfy
+      # AR-2 — ADR 0039 found AR-2 unreachable on this cluster — and it
+      # licenses no isolation claim anywhere in a hand-off.
+      #
+      # The taint is what does the work: `discernive.com/sandbox=true:NoSchedule`
+      # on the pool keeps every other workload off, and the toleration below is
+      # what lets this one on. The nodeSelector alone would only stop the
+      # runner from leaving; it would not stop anything else arriving.
+      nodeSelector:
+        discernive.com/sandbox: "true"
+      tolerations:
+        - key: discernive.com/sandbox
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+      automountServiceAccountToken: false
+      # Defence in depth on the one pod that executes repository-supplied
+      # code. `capabilities: drop: ["ALL"]` below closes the privilege path;
+      # it does not narrow the *syscall* surface, which is the path a kernel
+      # exploit takes. Read from inside this pod before this was set:
+      # `Seccomp: 0` — SECCOMP_MODE_DISABLED, no filter at all, because the
+      # default is unconfined and nothing here overrode it.
+      #
+      # This is not kernel isolation and does not satisfy AR-2, which ADR 0039
+      # found unreachable on this cluster. It blocks the historically exploited
+      # syscall tail — `keyctl`, `add_key`, `userfaultfd` and the rest.
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: discernive-ecr-pull-secret
+      containers:
+        - name: runner
+          image: ${RUNNER_IMAGE}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: APP_ENV
+              value: production
+            # The dispatcher calls config.LoadWithoutMailDelivery, but the
+            # production operator allowlist is checked by every process, so it
+            # still has to be set here even though the dispatcher never reads it.
+            - name: AUTH_ALLOWED_EMAILS
+              value: "operator@example.com,agt_example+tenant@inbox.agentdraft.io"
+            - name: AWS_REGION
+              value: us-east-1
+            - name: TABLE_NAME
+              value: ${TABLE_NAME}
+            # The in-cluster Service address, never https://api.discernive.com:
+            # that name resolves to this cluster's own ingress LoadBalancer,
+            # which runs with PROXY protocol enabled, so a pod dialling it is
+            # DNAT'd to an ingress-nginx pod that rejects the connection for a
+            # missing PROXY preamble — every event, snapshot download and
+            # result hand-off fails with a bare `fetch failed`. The egress
+            # NetworkPolicy below allows exactly this hop (api pod, TCP 8080).
+            - name: CONTROL_PLANE_URL
+              value: http://discernive-api.default.svc.cluster.local
+            - name: DISPATCH_POLL_INTERVAL_SECONDS
+              value: "5"
+            - name: RUNNER_LOG_LEVEL
+              value: info
+            # Which agent runtime drives a live run. `gemini` is the only
+            # value the runner accepts; it reads GEMINI_API_KEY out of
+            # discernive-runner-runtime. Set explicitly rather than left to
+            # the code default so production says what it runs, and because
+            # any other value is now a hard config error the operator can
+            # read at startup rather than a silent divergence. Note the
+            # failure mode if the key is missing: the runner does not error,
+            # it silently drops into fixture-replay mode, so every run comes
+            # back green having tested nothing.
+            - name: RUNNER_MODEL_PROVIDER
+              value: gemini
+            # Closes the failure described directly above. Without this the
+            # runner treats a missing GEMINI_API_KEY as "run offline", so a
+            # secret that was never populated produces a full set of green
+            # runs measured against committed fixtures. With it, the run fails
+            # loudly and names both places the key can go missing (the secret
+            # itself, and the dispatcher allowlist that forwards it).
+            #
+            # Production is the only place this is set: replay-on-missing-key
+            # is a real offline mode that CI, docker-compose and every shipped
+            # sample target depend on, and this does not take it away from
+            # them.
+            - name: RUNNER_REQUIRE_LIVE_MODEL
+              value: "true"
+          envFrom:
+            - secretRef:
+                name: discernive-runner-runtime
+          volumeMounts:
+            # Repo sources are copied into os.tmpdir() before execution.
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 500m
+              # Measured, not guessed: 1349 samples across a 2400s window that
+              # covered a full run peaked at 722Mi, or 94% of the 768Mi this
+              # used to request. The request is what the scheduler reserves and
+              # what the kubelet ranks evictions by, so a pod living that close
+              # to its own request is the first thing chosen when a node comes
+              # under memory pressure — and this cluster's optimizer drains
+              # nodes on a 30 minute cycle. A run executes in-process in this
+              # pod, so losing it does not retry: it reads as a run that
+              # vanished mid-assessment. 1Gi puts the peak at 70% and leaves
+              # the burst ceiling below untouched.
+              #
+              # This still schedules. The sandbox pool is one node, and the
+              # rollout surges before it terminates (replicas: 1 rounds the
+              # default strategy to maxSurge 1 / maxUnavailable 0), so both
+              # pods have to fit at once. Measured on the node the runner
+              # actually holds: 3002Mi allocatable, 1476Mi requested with the
+              # outgoing pod's 768Mi already counted, so the incoming 1Gi has
+              # 1526Mi to land in. If the pool ever grows a second tenant this
+              # is the number that has to be re-checked, because a Pending
+              # runner stalls every queued run rather than failing loudly.
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              # Raised from 1Gi when the Go toolchain was added to this image
+              # (backend/cmd/dispatcher/Dockerfile). A run can now be
+              # compiling the product under test while node drives the phase
+              # pipeline and Chromium holds a page open, and `go build` is the
+              # memory-hungriest of the three. The *request* is unchanged, so
+              # this does not change how the pod schedules on a shared
+              # cluster — it changes how far it may burst before the kernel
+              # kills it, and an OOM here reads as a mysterious mid-run
+              # disappearance rather than as a build that needed more room.
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            capabilities:
+              drop: ["ALL"]
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# The runner is the one workload in this cluster that genuinely cannot be
+# relocated. It is pinned to `discernive.com/sandbox=true` (see the Deployment
+# above), that label exists on exactly one node, and the pool carries it with
+# `count: 1` and no autoscaling. Every other pod here is movable; this one has
+# nowhere to move to.
+#
+# Nothing in the cluster knew that. On 2026-08-24 at 10:30:07Z the shared
+# `cluster-optimizer` CronJob — which runs every thirty minutes with
+# `--nudge` and `CLUSTER_OPTIMIZER_NUDGE_LIVE=true` — looked at the sandbox
+# node, saw a single pod it classified as relocatable, and logged
+# `Found consolidation opportunity. Node "discernive-sandbox-3m1em2" can be
+# emptied. Relocatable pods to nudge: 1`. It cordoned the node and evicted the
+# runner. The replacement pod went Pending with
+# `0/5 nodes are available: 1 node(s) were unschedulable, 4 node(s) didn't
+# match Pod's node affinity/selector` and stayed there. The dispatcher was
+# down and no run could execute until the node was uncordoned by hand.
+#
+# This happened roughly one minute after the deploy for 7a8f598 reported
+# success, so the release was green over a runner that was about to be taken
+# away from it. The nudger would have repeated at the next tick.
+#
+# `minAvailable: 1` against `replicas: 1` makes the eviction API refuse
+# outright, which is the only signal the nudger reads — it already carries a
+# `single-replica-pdb-blocks-drain` rule, so it understands the answer. This is
+# not belt-and-braces: it is the manifest stating a fact about the pool that
+# the scheduler cannot infer.
+#
+# The cost is real and deliberate: this also blocks legitimate drains,
+# including DigitalOcean node upgrades of the sandbox pool. Those become a
+# manual step — delete the pod, or scale the pool past one node first. That is
+# the correct trade while the pool is a single host: an un-evictable runner is
+# recoverable by a human, and an evicted one is an outage that reports itself
+# as a successful deploy.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: discernive-runner
+  namespace: default
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discernive-runner
+---
+# Cilium enforces this default-deny egress policy on the production runner.
+# The runner may reach public targets, but never cluster-private or metadata
+# endpoints, even when a target redirects or rebinds its DNS after validation.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: discernive-runner-egress
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: discernive-runner
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: discernive-api
+      ports:
+        - protocol: TCP
+          # NetworkPolicy enforcement uses the API pod's target port, not
+          # the Service's externally exposed port (80).
+          port: 8080
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 0.0.0.0/8
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.0.0.0/24
+              - 192.168.0.0/16
+              - 198.18.0.0/15
+              - 224.0.0.0/4
+              - 240.0.0.0/4
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - ::/128
+              - ::1/128
+              - fc00::/7
+              - fe80::/10
+              - ff00::/8

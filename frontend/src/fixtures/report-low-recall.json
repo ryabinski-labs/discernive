@@ -1,0 +1,125 @@
+{
+  "_comment": "ui-subfloor-evidence: a committed fixture that drives the Report screen (GET /runs/{id}/report shape, see ReportPage.vue's ReportResponse) at a recall_estimate_percent of 61% — below the 80% recall_floor_percent, so low_confidence_map is true and ScoreSurface.vue's UX-8 'low-confidence map' badge (ScoreSurface.vue:144,176-178) renders. Served via src/router/routes/_fixture-subfloor.ts, a dev-only route stripped from production builds. Recall value for the PR body: 61%.",
+  "scoring_strategy": "step@1",
+  "product_score": 64,
+  "product_grade": "C",
+  "coverage_percent": 70,
+  "recall_estimate_percent": 61,
+  "recall_floor_percent": 80,
+  "is_baseline": false,
+  "capabilities": [
+    {
+      "capability_key": "api:/checkout:apply-promo",
+      "name": "Apply promo code at checkout",
+      "criticality": "high",
+      "status": "tested",
+      "score": 82,
+      "grade": "B",
+      "dimensions": [
+        {
+          "dimension": "functional",
+          "score": 4,
+          "confidence": "tested",
+          "effective_weight": 0.6,
+          "rationale": "Every scenario in the acceptance criteria reproduced correctly.",
+          "finding_count": 0
+        },
+        {
+          "dimension": "reliability",
+          "score": 3,
+          "confidence": "tested",
+          "effective_weight": 0.4,
+          "rationale": "One edge case (expired promo) returned a confusing error message.",
+          "finding_count": 1
+        }
+      ]
+    },
+    {
+      "capability_key": "web:/login:sign-in",
+      "name": "Sign in with email and password",
+      "criticality": "critical",
+      "status": "partial",
+      "score": 58,
+      "grade": "D",
+      "dimensions": [
+        {
+          "dimension": "functional",
+          "score": 3,
+          "confidence": "tested",
+          "effective_weight": 0.6,
+          "rationale": "Sign-in succeeds; password-reset link was not reachable from this environment.",
+          "finding_count": 1
+        },
+        {
+          "dimension": "reliability",
+          "score": 0,
+          "confidence": "blocked",
+          "effective_weight": 0,
+          "blocked_reason": "Rate-limit lockout could not be triggered without a second test account.",
+          "rationale": "Lockout/backoff behavior could not be exercised.",
+          "finding_count": 0
+        }
+      ]
+    }
+  ],
+  "coverage_gaps": [
+    {
+      "capability_key": "api:/checkout:refund",
+      "name": "Issue a refund",
+      "criticality": "high",
+      "status": "blocked",
+      "reason": "Sandbox payment provider credentials were not provisioned for this run."
+    },
+    {
+      "capability_key": "cli:export:legacy",
+      "name": "Legacy export command",
+      "criticality": "low",
+      "status": "excluded",
+      "reason": "Superseded by export v2 — removed from scope by operator@example.com."
+    }
+  ],
+  "dimension_rollups": [
+    { "dimension": "functional", "score": 70, "grade": "C", "sample_size": 2 },
+    { "dimension": "reliability", "score": 60, "grade": "D", "sample_size": 1 }
+  ],
+  "score_integrity": {
+    "coverage_percent": 70,
+    "recall_estimate_percent": 61,
+    "recall_floor_percent": 80,
+    "low_confidence_map": true,
+    "comprehension_misses": [
+      "web:/checkout/gift-cards — reachable from the homepage nav but never entered the capability map",
+      "api:/notifications/webhooks — found in the OpenAPI spec but not exercised by any capability"
+    ],
+    "coverage_gaps": [
+      {
+        "capability_key": "api:/checkout:refund",
+        "name": "Issue a refund",
+        "criticality": "high",
+        "status": "blocked",
+        "reason": "Sandbox payment provider credentials were not provisioned for this run."
+      },
+      {
+        "capability_key": "cli:export:legacy",
+        "name": "Legacy export command",
+        "criticality": "low",
+        "status": "excluded",
+        "reason": "Superseded by export v2 — removed from scope by operator@example.com."
+      }
+    ],
+    "capability_edits": {
+      "added": 1,
+      "edited": 2,
+      "removed": 1,
+      "detail": [
+        { "capability_key": "cli:export:legacy", "provenance": "user_removed", "actor": "operator@example.com" }
+      ]
+    },
+    "skills_bundle_version": "2026.7.0",
+    "scoring_strategy_id": "step@1",
+    "runner_version": "0.9.4",
+    "model_version": "claude-sonnet-5",
+    "run_mode": "replay",
+    "budget": { "max_usd": 25, "spent_usd": 14.32, "status": "ok" }
+  }
+}

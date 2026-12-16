@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "target-web/run-2",
+  "project": "../samples/target-web",
+  "run_id": "target-web-gemini-2-testing",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "e5d5f832d0a4758defcdf226e2608e403f139daddd7b5468bdd22005f97aae23",
+  "cost_usd": 2.0890837999999996,
+  "message_count": 4,
+  "started_at": "2026-08-15T05:58:33.703Z",
+  "completed_at": "2026-08-15T06:10:37.544Z",
+  "capture": "live"
+}

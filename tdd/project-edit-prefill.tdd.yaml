@@ -1,0 +1,278 @@
+schema: tdd-artifact/v1
+feature: project-edit-prefill
+title: Project edit form shows saved values
+source:
+  prd: docs/prd/project-edit-prefill.md
+  prd_sha256: 2a434e90ccc6fb91cc01f3ea212471ba79b1b277bc179724548be7d458eb293f
+defaults:
+  priority: P2
+non_goals:
+  - Revealing the stored password in the form or API (DL-001)
+  - A control to delete all stored credentials from a project (A-002)
+  - Changes to create mode (/projects/new)
+  - credentials_summary on the GET /projects list endpoint (A-006)
+  - Analytics events (A-004)
+open_questions: []
+requirements:
+  - id: REQ-001
+    text: >-
+      GET /projects/{id} returns credentials_summary holding only the allowlisted non-secret
+      keys present in the sealed bundle (login_method, username, login_request_path,
+      login_verify_path, login_token_param, identity_keys, onboarding_path) plus has_password.
+    priority: P0
+    type: functional
+    prd_ref: "§12 Data and integrations — Returned (new); DL-001"
+    scenarios:
+      - id: SC-001-a
+        level: unit
+        title: Summary carries allowlisted keys and has_password, never the password
+        given: a sealed bundle {username qa@example.com, password s3cret}
+        when: the credential summary is built from the project
+        then: the summary has username qa@example.com and has_password true and no password key
+        oracle: 'summary.Username == "qa@example.com" AND summary.HasPassword == true AND json(summary) does not contain "s3cret"'
+        doubles: none — real secrets.Manager test key, as in credentials_dispatch_test.go
+        test_ref: "backend/internal/projects/credentials_summary_test.go::TestSC001A_SummaryCarriesAllowlistedKeysNeverThePassword"
+        status: green
+      - id: SC-001-b
+        level: unit
+        title: Magic-link method is inferred from login_* keys
+        given: a sealed bundle {login_request_path /auth/request-link} with no login_method key
+        when: the credential summary is built
+        then: the login method is magic_link and the request path is returned
+        oracle: 'summary.LoginMethod == "magic_link" AND summary.LoginRequestPath == "/auth/request-link"'
+        doubles: none — real secrets.Manager test key
+        test_ref: "backend/internal/projects/credentials_summary_test.go::TestSC001B_MagicLinkMethodInferredFromLoginKeys"
+        status: green
+      - id: SC-001-c
+        level: unit
+        title: Bundle with no known keys is reported as password
+        given: a sealed bundle {api_key abc}
+        when: the credential summary is built
+        then: the login method is password and api_key is absent
+        oracle: 'summary.LoginMethod == "password" AND json(summary) does not contain "abc" AND does not contain "api_key"'
+        doubles: none — real secrets.Manager test key
+        test_ref: "backend/internal/projects/credentials_summary_test.go::TestSC001C_UnknownKeysReportPasswordAndLeakNothing"
+        status: green
+        negative: true
+      - id: SC-001-d
+        level: integration
+        title: GET project returns the self_provisioned summary over HTTP
+        given: a project created with credentials {login_method self_provisioned, identity_keys app.identity.*, onboarding_path /start}
+        when: GET /projects/{id} is called with the tenant's session
+        then: credentials_summary carries those three values
+        oracle: 'HTTP 200 AND body.credentials_summary == {login_method: "self_provisioned", identity_keys: "app.identity.*", onboarding_path: "/start", has_password: false}'
+        doubles: real routes + projects.Service on DynamoDB Local (newProjectsTestStack)
+        test_ref: "backend/internal/routes/projects_credentials_summary_test.go::TestSC001D_GetProjectReturnsSelfProvisionedSummary"
+        status: green
+      - id: SC-001-e
+        level: integration
+        title: A project with no credentials returns no summary
+        given: a project created without credentials
+        when: GET /projects/{id} is called
+        then: has_credentials is false and credentials_summary is absent
+        oracle: 'HTTP 200 AND body.has_credentials == false AND "credentials_summary" not in body'
+        doubles: real routes + projects.Service on DynamoDB Local
+        test_ref: "backend/internal/routes/projects_credentials_summary_test.go::TestSC001E_ProjectWithoutCredentialsHasNoSummary"
+        status: green
+
+  - id: REQ-002
+    text: >-
+      In edit mode the credential fields render directly (no Replace gate), prefilled with the
+      saved login method and non-secret values; the password input is empty and masked.
+    priority: P0
+    type: functional
+    prd_ref: "§5 story 1; §4 goal 1 and 3; §6; DL-003"
+    scenarios:
+      - id: SC-002-a
+        level: integration
+        title: Magic-link project opens with method and paths prefilled
+        given: GET /projects/proj-1 returns credentials_summary {login_method magic_link, login_request_path /auth/request-link}
+        when: the edit page for proj-1 mounts
+        then: the login-method select is magic_link and the request path field shows /auth/request-link
+        oracle: 'select "How this product signs a test account in".value == "magic_link" AND input "Link request path (optional)".value == "/auth/request-link"'
+        doubles: fetch mocked with the API response (existing NewProjectPage.spec.ts pattern)
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-002-a"
+        status: green
+      - id: SC-002-b
+        level: integration
+        title: Self-provisioned project opens with identity keys and onboarding path
+        given: credentials_summary {login_method self_provisioned, identity_keys app.identity.*, onboarding_path /start}
+        when: the edit page mounts
+        then: the three values are shown
+        oracle: 'select.value == "self_provisioned" AND identity keys input == "app.identity.*" AND onboarding path input == "/start"'
+        doubles: fetch mocked
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-002-b"
+        status: green
+      - id: SC-002-c
+        level: integration
+        title: Password project shows username, empty masked password, and the keep hint
+        given: credentials_summary {login_method password, username qa@example.com, has_password true}
+        when: the edit page mounts
+        then: username is prefilled, password is empty type=password, hint reads the keep message
+        oracle: 'username input == "qa@example.com" AND password input.value == "" AND password input.type == "password" AND page text contains "Saved. Leave blank to keep it."'
+        doubles: fetch mocked
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-002-c"
+        status: green
+      - id: SC-002-d
+        level: integration
+        title: The Replace gate is gone in edit mode
+        given: a project with has_credentials true
+        when: the edit page mounts
+        then: the credential fields are visible without any click and no Replace button exists
+        oracle: 'text "Replace credentials" not found AND text "Cancel replace" not found AND the login-method select is rendered'
+        doubles: fetch mocked
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-002-d"
+        status: green
+        negative: true
+      - id: SC-002-e
+        level: integration
+        title: Project without credentials opens with password method and empty fields
+        given: has_credentials false and no credentials_summary
+        when: the edit page mounts
+        then: method is password and username and password are empty
+        oracle: 'select.value == "password" AND username input == "" AND password input == ""'
+        doubles: fetch mocked
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-002-e"
+        status: green
+      - id: SC-002-f
+        level: acceptance
+        title: Operator opens Edit on a magic-link project and sees saved values
+        given: a real project saved with magic-link credentials and a custom verify path
+        when: the operator clicks Edit on the dashboard row
+        then: the form shows the magic-link method and the saved verify path
+        oracle: 'In an isolated headless browser, the edit page shows select == magic_link AND verify path input == the saved value'
+        doubles: none — deployed app, run by qa-agent
+        gap: >-
+          No automated test yet. qa-agent runs this against a deployed build in an
+          isolated headless browser; the prefill itself is proven at unit level by
+          SC-002-a..e.
+        status: red
+
+  - id: REQ-003
+    text: Saving with a blank password and the same login method keeps the stored password and any non-allowlisted keys.
+    priority: P1
+    type: functional
+    prd_ref: "§5 story 2 criterion 1; §12 Merge on PATCH; DL-002; A-003"
+    scenarios:
+      - id: SC-003-a
+        level: unit
+        title: Username-only PATCH merges into the stored bundle
+        given: a stored bundle {username a@x.com, password s3cret, api_key k1}
+        when: Update is called with credentials {username b@x.com}
+        then: the stored bundle is {username b@x.com, password s3cret, api_key k1}
+        oracle: 'OpenCredentialsForRunDispatch(project) == {"username":"b@x.com","password":"s3cret","api_key":"k1"}'
+        doubles: none — real service with test key manager
+        test_ref: "backend/internal/projects/credentials_summary_test.go::TestSC003A_UsernameOnlyPatchKeepsStoredPassword"
+        status: green
+      - id: SC-003-b
+        level: integration
+        title: Edit form sends no password when it is left blank
+        given: an edit page prefilled for a password project
+        when: the operator changes username to b@x.com and saves
+        then: the PATCH credentials contain username b@x.com and no password key
+        oracle: 'lastRequestTo("/projects/proj-1").body.credentials == {"username":"b@x.com"}'
+        doubles: fetch mocked
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-003-b"
+        status: green
+
+  - id: REQ-004
+    text: Typing a new password replaces the stored password.
+    priority: P1
+    type: functional
+    prd_ref: "§5 story 2 criterion 2"
+    scenarios:
+      - id: SC-004-a
+        level: unit
+        title: PATCH with a password replaces it
+        given: a stored bundle {username a@x.com, password old}
+        when: Update is called with credentials {username a@x.com, password new}
+        then: the stored password is new
+        oracle: 'OpenCredentialsForRunDispatch(project)["password"] == "new"'
+        doubles: none — real service
+        test_ref: "backend/internal/projects/credentials_summary_test.go::TestSC004A_PatchWithPasswordReplacesIt"
+        status: green
+
+  - id: REQ-005
+    text: Saving with a different login method replaces the whole bundle, dropping password and username.
+    priority: P1
+    type: functional
+    prd_ref: "§5 story 2 criterion 3; A-001"
+    scenarios:
+      - id: SC-005-a
+        level: unit
+        title: Switching password to magic_link drops the password
+        given: a stored bundle {username a@x.com, password s3cret}
+        when: Update is called with credentials {login_request_path /auth/request-link}
+        then: the stored bundle is exactly {login_request_path /auth/request-link}
+        oracle: 'OpenCredentialsForRunDispatch(project) == {"login_request_path":"/auth/request-link"}'
+        doubles: none — real service
+        test_ref: "backend/internal/projects/credentials_summary_test.go::TestSC005A_SwitchingMethodDropsThePassword"
+        status: green
+        negative: true
+
+  - id: REQ-006
+    text: A save that did not change any credential field sends no credentials key and leaves the stored bundle byte-identical.
+    priority: P1
+    type: functional
+    prd_ref: "§5 story 2 criterion 4; DL-003"
+    scenarios:
+      - id: SC-006-a
+        level: integration
+        title: Untouched credentials are not sent
+        given: an edit page prefilled for a magic-link project
+        when: the operator changes only the project name and saves
+        then: the PATCH body has no credentials key
+        oracle: '"credentials" not in lastRequestTo("/projects/proj-1").body'
+        doubles: fetch mocked
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-006-a"
+        status: green
+        negative: true
+
+  - id: REQ-007
+    text: No project API response contains a password value or any credential key outside the allowlist.
+    priority: P1
+    type: constraint
+    prd_ref: "§5 story 3 criterion 1; §13; R-001"
+    scenarios:
+      - id: SC-007-a
+        level: integration
+        title: Secrets never appear in GET /projects/{id} or GET /projects
+        given: a project whose bundle holds password s3cret-PW and api_key s3cret-KEY
+        when: GET /projects/{id} and GET /projects are called
+        then: neither raw body contains either secret or the key names, and the list omits credentials_summary
+        oracle: 'raw bodies do not contain "s3cret-PW", "s3cret-KEY", "api_key", "\"password\"" AND list items have no credentials_summary'
+        doubles: real routes + projects.Service on DynamoDB Local
+        test_ref: "backend/internal/routes/projects_credentials_summary_test.go::TestSC007A_SecretsNeverAppearInGetOrList"
+        status: green
+        negative: true
+
+  - id: REQ-008
+    text: >-
+      If the sealed bundle cannot be opened on read, GET /projects/{id} still returns 200 with
+      has_credentials true and no summary, and the edit page shows a warn notice while other
+      fields remain savable.
+    priority: P1
+    type: functional
+    prd_ref: "§5 story 3 criterion 2; §6 error state"
+    scenarios:
+      - id: SC-008-a
+        level: unit
+        title: Unseal failure yields no summary instead of an error
+        given: a project whose Credentials bytes are corrupt
+        when: the project response is built
+        then: HasCredentials is true and the summary is nil, with no error
+        oracle: 'err == nil AND resp.HasCredentials == true AND resp.CredentialsSummary == nil'
+        doubles: none — corrupt bytes as in TestOpenCredentialsForRunDispatch_FailsOnCorruptSealedBytes
+        test_ref: "backend/internal/projects/credentials_summary_test.go::TestSC008A_UnsealFailureYieldsNoSummary"
+        status: green
+        negative: true
+      - id: SC-008-b
+        level: integration
+        title: Edit page warns when credentials exist but no summary came back
+        given: GET returns has_credentials true and no credentials_summary
+        when: the edit page mounts
+        then: the warn notice text is shown and Save project stays enabled
+        oracle: 'page text contains "Saved credentials could not be loaded. Re-enter them to change them." AND Save project button is not disabled'
+        doubles: fetch mocked
+        test_ref: "frontend/src/pages/__tests__/NewProjectPage.prefill.spec.ts::SC-008-b"
+        status: green

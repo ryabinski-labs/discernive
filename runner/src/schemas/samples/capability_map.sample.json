@@ -1,0 +1,47 @@
+{
+  "product_summary": "A task-tracking SaaS where teams create projects, assign tasks and get email reminders before due dates.",
+  "detected_stack": {
+    "languages": ["typescript", "go"],
+    "frameworks": ["vue", "express"],
+    "auth_mechanism": "magic_link",
+    "payment_provider": "stripe",
+    "third_party_deps": ["sendgrid", "stripe"]
+  },
+  "capabilities": [
+    {
+      "capability_key": "web:/login:magic-link-signin",
+      "name": "Magic link sign-in",
+      "description": "User requests a sign-in link by email and is authenticated by clicking it.",
+      "surface": "web",
+      "entry_points": ["/login"],
+      "user_roles": ["member", "admin"],
+      "criticality": "critical",
+      "intended_behavior": "Submitting an email on /login sends a single-use, time-limited sign-in link to that address.",
+      "acceptance_criteria": [
+        "Submitting a valid email returns a 200 and a generic confirmation message.",
+        "The emailed link signs the user in exactly once and then expires."
+      ],
+      "doc_references": ["README.md#authentication"],
+      "dependencies": ["email"],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-01T09:00:00Z"
+    },
+    {
+      "capability_key": "api:/api/tasks:create-task",
+      "name": "Create task",
+      "surface": "api",
+      "entry_points": ["POST /api/tasks"],
+      "criticality": "high",
+      "intended_behavior": "POST /api/tasks creates a task owned by the authenticated user's project.",
+      "acceptance_criteria": [
+        "A valid POST returns 201 with the created task."
+      ],
+      "provenance": "user_removed",
+      "provenance_actor": "demo@example.com",
+      "provenance_at": "2026-08-04T15:30:00Z",
+      "exclusion_reason": "Duplicate of web:/tasks:create-task — same capability, different surface."
+    }
+  ]
+}

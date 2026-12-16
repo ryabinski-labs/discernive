@@ -1,0 +1,26 @@
+{
+  "mountedRepoPath": "/workspace/repo",
+  "maxBudgetUsd": 5,
+  "maxTurns": 40,
+  "systemPromptAppend": "FIXTURE_SYSTEM_PROMPT",
+  "structuredOutputSchema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "ok"
+    ],
+    "additionalProperties": false
+  },
+  "env": {
+    "PATH": "/usr/bin",
+    "HOME": "/home/runner"
+  },
+  "auditLog": {
+    "_entries": [],
+    "clock": "[Function]"
+  }
+}

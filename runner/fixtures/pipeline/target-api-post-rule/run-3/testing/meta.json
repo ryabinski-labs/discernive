@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "target-api-post-rule/run-3",
+  "project": "../samples/target-api",
+  "run_id": "target-api-post-rule/run-3-testing",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "6eccbb2f342f03547f260001ec7a38b68dac13d43efb56afb036f7a411da6cfd",
+  "cost_usd": 0.7648995999999999,
+  "message_count": 3,
+  "started_at": "2026-08-20T12:11:06.948Z",
+  "completed_at": "2026-08-20T12:15:12.743Z",
+  "capture": "live"
+}

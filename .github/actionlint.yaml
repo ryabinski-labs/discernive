@@ -1,0 +1,5 @@
+# Workload-class labels shared by multiple self-hosted runners.
+self-hosted-runner:
+  labels:
+    - github-runner
+    - mobile

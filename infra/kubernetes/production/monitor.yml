@@ -1,0 +1,116 @@
+# docs/adr/0035-the-watcher-is-a-third-process.md: a separate Deployment on
+# purpose. It shares no process, and this manifest shares no NetworkPolicy
+# egress rule, with either discernive-api or discernive-runner — a watcher
+# whose own network path could be cut by the same fault it exists to detect
+# would inherit that fault's blind spot.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: discernive-monitor
+  namespace: default
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discernive-monitor
+  namespace: default
+  labels:
+    app.kubernetes.io/name: discernive-monitor
+    app.kubernetes.io/part-of: discernive
+spec:
+  replicas: 1
+  # No HTTP surface, so no readinessProbe — the same reason and the same
+  # 2026-08-12 incident discernive-runner's Deployment cites for
+  # minReadySeconds: a container that exits seconds after starting on a
+  # config guard would otherwise satisfy `kubectl rollout status` before it
+  # dies, and the deploy job would go green over a monitor that never stayed
+  # up — silently reintroducing the exact blind spot this process exists to
+  # close.
+  minReadySeconds: 30
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discernive-monitor
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: discernive-monitor
+        app.kubernetes.io/part-of: discernive
+    spec:
+      serviceAccountName: discernive-monitor
+      automountServiceAccountToken: false
+      # Same RuntimeDefault baseline as runner.yml and api.yml, so that no
+      # workload in this namespace is left on the unconfined default.
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: discernive-ecr-pull-secret
+      containers:
+        - name: monitor
+          image: ${MONITOR_IMAGE}
+          env:
+            - name: APP_ENV
+              value: production
+            # Required in every production process regardless of mail
+            # delivery — backend/internal/config/config.go's AUTH_ALLOWED_EMAILS
+            # guard is deliberately not exempted the way MAIL_MODE is (see
+            # TestTheExportedLoadersDifferOnlyOverMailDelivery's "the exemption
+            # reaches no further than mail"), so cmd/monitor needs this even
+            # though it has no auth surface of its own. Its absence here is
+            # what actually crash-loops the pod; see infra/PROD-CONFIG.md.
+            - name: AUTH_ALLOWED_EMAILS
+              value: "operator@example.com,agt_example+tenant@inbox.agentdraft.io"
+            - name: AWS_REGION
+              value: us-east-1
+            - name: TABLE_NAME
+              value: ${TABLE_NAME}
+            # In-cluster Service address, never the public hostname — see
+            # ADR 0035 and docs/runbooks/run-stalled.md for why probing
+            # https://api.discernive.com from inside the cluster reproduces
+            # the 2026-08-10 outage instead of detecting it.
+            - name: MONITOR_READYZ_URL
+              value: http://discernive-api.default.svc.cluster.local/readyz
+            # Verified SES sender identity. Delivery goes through the SES
+            # API directly (backend/internal/monitor/notifier.go's
+            # SESAPINotifier), not the SMTP relay the API uses — see
+            # infra/PROD-CONFIG.md.
+            - name: SES_FROM_ADDRESS
+              value: Discernive Alerts <alerts@discernive.com>
+            # Passed as SendEmail's ConfigurationSetName — same set as the
+            # API's magic links. See infra/PROD-CONFIG.md.
+            - name: SES_CONFIGURATION_SET
+              value: discernive-production-transactional
+            # Not a secret — see infra/PROD-CONFIG.md's Production
+            # Configuration Inventory entry for this value.
+            - name: MONITOR_ALERT_RECIPIENTS
+              value: operator@example.com
+          envFrom:
+            # AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY for the
+            # discernive-production-monitor-runtime IAM user (infra/production/iam.tf),
+            # used for both the SES API send above and the DynamoDB reads
+            # cmd/monitor's checks need. A dedicated secret container
+            # (infra/production/secrets.tf's monitor_runtime), deliberately
+            # not discernive-api-runtime — that secret also carries
+            # RUNNER_HMAC_SECRET, SECRETS_MASTER_KEY_LOCAL and the GitHub
+            # App private key; PROD-CONFIG.md already states the App key
+            # "must never be mounted in the runner/dispatcher deployment,"
+            # and a process whose only job is reading run status and
+            # sending mail has no more claim to that scope than either of
+            # those.
+            - secretRef:
+                name: discernive-monitor-runtime
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            capabilities:
+              drop: ["ALL"]

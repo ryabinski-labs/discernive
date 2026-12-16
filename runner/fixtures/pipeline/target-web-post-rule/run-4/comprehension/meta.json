@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "target-web-post-rule/run-4-comprehension",
+  "project": "../samples/target-web",
+  "run_id": "target-web-post-rule/run-4-comprehension",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "ab3183a59ff70c0f80a376669680d2bc5b83dfcf35b7dd33215ac7e82497d6b4",
+  "cost_usd": 0.49260819999999994,
+  "message_count": 4,
+  "started_at": "2026-08-20T19:15:08.436Z",
+  "completed_at": "2026-08-20T19:18:17.613Z",
+  "capture": "live"
+}

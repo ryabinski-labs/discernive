@@ -1,0 +1,6 @@
+android {
+    namespace "com.example.widget"
+    defaultConfig {
+        applicationId "com.example.widget"
+    }
+}

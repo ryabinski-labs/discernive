@@ -1,0 +1,54 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ModelConfiguration",
+  "description": "Configuration for Gemini model chains and per-model pricing rates.",
+  "type": "object",
+  "required": ["chains", "pricing"],
+  "properties": {
+    "chains": {
+      "type": "object",
+      "required": ["deep", "fast"],
+      "properties": {
+        "deep": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Fallback chain for deep/reasoning tier (comprehension phase)"
+        },
+        "fast": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Fallback chain for fast/tool-calling tier (testing phase)"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pricing": {
+      "type": "object",
+      "description": "Rates in USD per million tokens for each known model",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["inputPerMillion", "outputPerMillion", "cachedInputPerMillion"],
+        "properties": {
+          "inputPerMillion": { "type": "number", "minimum": 0 },
+          "outputPerMillion": { "type": "number", "minimum": 0 },
+          "cachedInputPerMillion": { "type": "number", "minimum": 0 },
+          "longContext": {
+            "type": "object",
+            "required": ["aboveInputTokens", "inputPerMillion", "outputPerMillion", "cachedInputPerMillion"],
+            "properties": {
+              "aboveInputTokens": { "type": "integer", "minimum": 0 },
+              "inputPerMillion": { "type": "number", "minimum": 0 },
+              "outputPerMillion": { "type": "number", "minimum": 0 },
+              "cachedInputPerMillion": { "type": "number", "minimum": 0 }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

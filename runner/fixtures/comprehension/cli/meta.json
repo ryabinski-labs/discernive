@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "cli",
+  "project": "runner/src/phases/testdata/cli-repo",
+  "run_id": "comprehension-cli-run",
+  "model": "claude-opus-4-6-20261101",
+  "bundle_version": "1.0.0",
+  "options_hash": "c3d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff01122",
+  "cost_usd": 0.019,
+  "message_count": 3,
+  "started_at": "2026-08-06T00:00:00.000Z",
+  "completed_at": "2026-08-06T00:00:04.300Z",
+  "capture": "synthetic"
+}

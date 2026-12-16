@@ -1,0 +1,9 @@
+{
+  "capability_key": "web:/login:magic-link-signin",
+  "dimension": "functional",
+  "score": 2,
+  "confidence": "tested",
+  "rationale": "Sign-in succeeds on the first click, but the link-reuse path crashes rather than degrading gracefully, and no scenario covered an expired link.",
+  "scenarios_run": 4,
+  "finding_fingerprints": ["broken-auth-link:web:/login:magic-link-signin"]
+}

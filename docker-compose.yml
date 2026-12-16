@@ -1,0 +1,316 @@
+# Local development stack. `docker compose up` on a clean checkout brings up
+# every service to healthy with no manual step: dynamodb-local and mailhog
+# become healthy first, db-init (backend/cmd/seedrun) then creates the
+# single table (GSI1/GSI2 — docs/PRD.md §8.5) and seeds+claims one demo run,
+# and only once that completes does backend start — its own --healthcheck
+# (backend/cmd/api/main.go) gates frontend and runner in turn. Stop with
+# `docker compose down` / `make down`; `down -v` additionally drops
+# dynamodb-local's anonymous volume (there is none — see that service's
+# comment — so `-v` is a no-op there today, kept for forward-compat).
+#
+# Every host port below is this environment's assigned range: 21584-21599.
+# If you add a service, bind it inside that range. Container-to-container
+# traffic (backend<->dynamodb-local, frontend<->backend, runner<->backend)
+# never touches these — it addresses the other service by its Docker DNS
+# name (e.g. "backend") and container-internal port instead, so it is
+# unaffected if this range is ever reassigned.
+#
+# Every environment-variable substitution below is documented in
+# .env.example at the repo root — copy it to `.env` to override any of them
+# (docker compose loads `.env` automatically).
+#
+# Platform services here never reference samples/target-* directly (build
+# contexts, images, depends_on) — see docker-compose.samples.yml for those (a
+# separate, explicitly-started stack for the reproducibility harness). The
+# `runner` service below is additionally attached to that file's
+# `sample-targets` network (declared `external: true` here — see the
+# `networks:` block at the bottom of this file) so a project's base_url can
+# actually resolve `http://target-api:7102` etc. from inside the container
+# that makes the Mode B readiness check — see that service's comment. No
+# other platform service joins it: dynamodb-local/mailhog/backend/frontend
+# never resolve a target by name (backend only validates the base_url string
+# against internal/safety's allowlist; it never dials it), so they stay off
+# it, and the samples stack still starts/stops independently of this one.
+#
+# Neither this file nor docker-compose.samples.yml *creates* `sample-targets`
+# — both declare it `external: true`, and `make up` ensures it exists first
+# (`scripts/ensure-sample-targets-network.sh`, idempotent: a no-op if it's
+# already there). Earlier this file owned the network (no `external:`) so a
+# bare `docker compose up` on a clean checkout would still succeed. That
+# broke the moment two compose projects touched the same fixed network name
+# — e.g. a second checkout/worktree of this repo, or the samples stack
+# started first — because compose stamps the network it creates with a
+# `com.docker.compose.project` label, and the *next* project to run `up`
+# finds a network already named `sample-targets` owned by someone else's
+# label and warns "a network with name sample-targets exists but was not
+# created for project ...". `external: true` on both sides removes the
+# ownership check entirely: compose just verifies the network is there and
+# attaches to it, so it no longer matters who created it or in what order.
+#
+# Project name is pinned to "testing-platform" via the top-level `name:`
+# below (COMPOSE_PROJECT_NAME in .env.example documents the override).
+# Without it, compose derives the project name from the containing
+# directory, which breaks the moment that directory's name contains an
+# underscore (e.g. a worktree checked out under `__integration__`) — both
+# Docker and Podman reject the resulting container/network/volume names.
+# Pinning it means `make up`/`make down` work from any checkout path.
+name: testing-platform
+
+services:
+  dynamodb-local:
+    image: amazon/dynamodb-local:2.5.2
+    # -inMemory: no on-disk state, so there is no volume to strand — every
+    # `docker compose down` (with or without -v) and every container
+    # restart already starts from an empty table, and db-init/backend's own
+    # EnsureTable recreate it unconditionally on the next `up` (criterion 3).
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports:
+      - "${DYNAMODB_LOCAL_PORT:-21584}:8000"
+    healthcheck:
+      # The image ships curl but no wget/nc; a bare GET against the root
+      # path returns HTTP 400 (MissingAuthenticationToken) once the JVM is
+      # actually serving — curl without -f treats that as success (exit 0),
+      # which is exactly "is something answering HTTP here yet".
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8000/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    # MAILHOG_UI_PORT's default moved from 21585 to 21589 (docs/adr/0010-*.md)
+    # — 21585 collided with a container set from an earlier `up` (or a
+    # sibling checkout on the same host) still holding that host port,
+    # failing with "cannot bind tcp port :21585: address already in use".
+    # 21589 was the first unassigned port left in this environment's range
+    # (21584-21599; see 21584/21586/21587/21588 used just below and above).
+    # See README.md's port table — keep both in lockstep with this file.
+    ports:
+      - "${MAILHOG_UI_PORT:-21589}:8025" # web UI + API (criterion 5)
+      - "${MAILHOG_SMTP_PORT:-21586}:1025" # SMTP backend's SMTPMailer sends to
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8025/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  # One-shot init container: ensures the single table (GSI1/GSI2) exists —
+  # backend/cmd/seedrun calls the exact same internal/db.Client.EnsureTable
+  # the API server itself calls at startup in APP_ENV=local, so this can
+  # never drift from that schema — and seeds+claims one demo run so the
+  # runner service's `heartbeat` command has a real, already-"running" run
+  # to post a signed event against the moment it starts (see that command's
+  # doc comment in runner/src/cli/commands/heartbeat-command.ts). Idempotent:
+  # re-running against an already-seeded table/run is a no-op, not an error
+  # (criteria 2/3).
+  db-init:
+    build:
+      context: ./backend
+      dockerfile: cmd/seedrun/Dockerfile
+    environment:
+      - DYNAMODB_ENDPOINT=http://dynamodb-local:8000
+      - TABLE_NAME=${TABLE_NAME:-testing-platform}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-local}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-local}
+      - SEED_PROJECT_ID=${SEED_PROJECT_ID:-compose-smoke-project}
+      - SEED_RUN_ID=${SEED_RUN_ID:-compose-smoke-run}
+      - SEED_TENANT_ID=${AUTH_TENANT_ID:-default}
+    depends_on:
+      dynamodb-local:
+        condition: service_healthy
+    restart: "no"
+
+  # Build context is the repo root (not ./backend) — skills/ is vendored at
+  # the repo root (docs/CONVENTIONS.md hard invariant 5), and the image
+  # needs it alongside the Go binary so internal/skills.Load() can resolve
+  # a real bundle inside the container; see backend/Dockerfile's header
+  # comment and SKILLS_DIR below.
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "${BACKEND_PORT:-21587}:${PORT:-8080}"
+    environment:
+      - APP_ENV=${APP_ENV:-local}
+      - PORT=${PORT:-8080}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      # Where internal/skills.Load() finds the vendored, pinned skill
+      # bundle — backend/Dockerfile already COPYs skills/ to /app/skills and
+      # sets this same default via ENV, but it's declared here too so it's
+      # overridable per docs/CONVENTIONS.md's .env.example convention and so
+      # a report's skills_bundle_version is never silently empty because
+      # this got lost between the image and the running container.
+      - SKILLS_DIR=${SKILLS_DIR:-/app/skills}
+      - DYNAMODB_ENDPOINT=http://dynamodb-local:8000
+      - TABLE_NAME=${TABLE_NAME:-testing-platform}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-local}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-local}
+      - AUTH_TENANT_ID=${AUTH_TENANT_ID:-default}
+      # The FRONTEND origin (FRONTEND_PORT below, 21588) — a human clicks
+      # this link in a browser and needs the Vue app, not the JSON API.
+      # NEVER point this at the backend/API origin (BACKEND_PORT, 21587).
+      - APP_BASE_URL=${APP_BASE_URL:-http://localhost:${FRONTEND_PORT:-21588}}
+      # Passkey (WebAuthn) sign-in. RP ID is the effective domain with no
+      # scheme or port; RP origins are the full origins a ceremony may start
+      # from — the FRONTEND origin, same as APP_BASE_URL, never the API's.
+      # Leave both unset to disable passkeys and leave magic link as the whole
+      # sign-in surface.
+      - WEBAUTHN_RP_ID=${WEBAUTHN_RP_ID:-localhost}
+      - WEBAUTHN_RP_ORIGINS=${WEBAUTHN_RP_ORIGINS:-http://localhost:${FRONTEND_PORT:-21588}}
+      - MAIL_MODE=${MAIL_MODE:-smtp}
+      - SMTP_HOST=mailhog
+      - SMTP_PORT=${SMTP_PORT:-1025}
+      - SMTP_FROM=${SMTP_FROM:-noreply@testing-platform.local}
+      - SECRETS_KEY_PROVIDER=${SECRETS_KEY_PROVIDER:-local}
+      - SECRETS_MASTER_KEY_LOCAL=${SECRETS_MASTER_KEY_LOCAL:-local-dev-insecure-32-byte-key!!}
+      - SECRETS_KMS_KEY_ID=${SECRETS_KMS_KEY_ID:-}
+      # Shared secret POST /internal/runs/{id}/events (the runner -> control
+      # plane event ingest, backend/internal/transport's "hmac-http"
+      # Transport) is signed/verified with. Explicit here, even though it
+      # equals config.DefaultRunnerHMACSecretLocal (APP_ENV=local's
+      # fallback if unset), so the local dev value is documented rather than
+      # implicit — see internal/config.Config.RunnerHMACSecret. A deployed
+      # environment must set a real secret; cmd/api's run() refuses to
+      # start with this value outside APP_ENV=local. The runner service
+      # below must be set to the identical value.
+      - RUNNER_HMAC_SECRET=${RUNNER_HMAC_SECRET:-local-dev-insecure-runner-hmac-secret-do-not-use-in-prod}
+      - AUTH_ALLOWED_EMAILS=${AUTH_ALLOWED_EMAILS:-}
+      - PRODUCTION_TARGET_TESTING_ENABLED=${PRODUCTION_TARGET_TESTING_ENABLED:-false}
+      - PRODUCTION_TARGET_ALLOWED_HOSTS=${PRODUCTION_TARGET_ALLOWED_HOSTS:-}
+      - PRODUCTION_TARGET_ALLOW_PUBLIC_HOSTS=${PRODUCTION_TARGET_ALLOW_PUBLIC_HOSTS:-false}
+      - PRODUCTION_REPOSITORY_ALLOWED_URLS=${PRODUCTION_REPOSITORY_ALLOWED_URLS:-}
+      - GITHUB_APP_ENABLED=${GITHUB_APP_ENABLED:-false}
+      - GITHUB_APP_ID=${GITHUB_APP_ID:-}
+      - GITHUB_APP_PRIVATE_KEY_BASE64=${GITHUB_APP_PRIVATE_KEY_BASE64:-}
+      - GITHUB_API_BASE_URL=${GITHUB_API_BASE_URL:-https://api.github.com}
+    depends_on:
+      dynamodb-local:
+        condition: service_healthy
+      mailhog:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # gcr.io/distroless/static (see backend/Dockerfile) has no shell, curl
+      # or wget — cmd/api's own --healthcheck flag probes GET /healthz over
+      # loopback using only net/http, so this works without any of those.
+      test: ["CMD", "/app/api", "--healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-21588}:${VITE_PORT:-21588}"
+    environment:
+      - VITE_PORT=${VITE_PORT:-21588}
+      # Container-to-container: the "backend" Docker DNS name and its
+      # container-internal port — never localhost/127.0.0.1, which would
+      # only resolve to the frontend container itself (criterion 4).
+      - VITE_API_PROXY_TARGET=http://backend:${PORT:-8080}
+      # Opened in the *host* browser (LoginPage.vue's dev-only "Open
+      # MailHog" link — src/config/mailhog.ts), so this is localhost + the
+      # mailhog service's published host port, not its Docker DNS name —
+      # unlike VITE_API_PROXY_TARGET above. Derived from MAILHOG_UI_PORT
+      # (the mailhog service's `ports:` mapping, below) so overriding that
+      # one variable can never desync this link from the port actually
+      # published.
+      - VITE_MAILHOG_URL=http://localhost:${MAILHOG_UI_PORT:-21589}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      # 127.0.0.1, not localhost: /etc/hosts in this image maps localhost to
+      # ::1 as well as 127.0.0.1, BusyBox wget tries the IPv6 address first
+      # and does not fall back, and Vite's dev server binds IPv4 only. Probing
+      # `localhost` therefore failed forever — the container stayed unhealthy
+      # while serving every request normally.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:${VITE_PORT:-21588}/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/index.html:/app/index.html
+      - ./frontend/vite.config.ts:/app/vite.config.ts
+
+  # The long-lived run-execution worker (docs/adr/0008-dispatcher-runner-combined-image.md):
+  # backend/cmd/dispatcher polls the GSI2 run queue, atomically claims one
+  # queued run at a time (RunRepository.Claim — queued->running; a second
+  # dispatcher racing the same run gets apperr.ErrConflict and moves on,
+  # never a crash), and executes it by shelling out to the runner CLI's own
+  # `run` command (internal/dispatch.ExecRunExecutor) — the same
+  # --project/--run-id/--max-budget-usd/--scope invocation a human operator
+  # would run locally. Replaces the old one-shot `heartbeat` smoke test:
+  # this process never exits in normal operation, so it carries
+  # `restart: unless-stopped` (matching every other long-running platform
+  # service above) rather than the one-shot job's `restart: "no"`. With
+  # no model credential set (the default here — never set one in this file;
+  # see docs/CONVENTIONS.md Hard invariant 8), every run it executes
+  # replays a recorded fixture instead of calling the model. Which
+  # credential decides that is RUNNER_MODEL_PROVIDER's business: it selects
+  # the agent runtime, and the runner reads only that provider's key. Both
+  # are declared below so an operator can see what exists without reading
+  # runner/src/config/env.ts — they resolve to "" when unset, which the
+  # runner treats exactly as absent.
+  #
+  # Build context is the repo root (not ./runner) — the image combines the
+  # Go dispatcher binary with the compiled runner CLI; see
+  # backend/cmd/dispatcher/Dockerfile's header comment.
+  runner:
+    build:
+      context: .
+      dockerfile: backend/cmd/dispatcher/Dockerfile
+    environment:
+      - APP_ENV=${APP_ENV:-local}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - DYNAMODB_ENDPOINT=http://dynamodb-local:8000
+      - TABLE_NAME=${TABLE_NAME:-testing-platform}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-local}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-local}
+      - CONTROL_PLANE_URL=${CONTROL_PLANE_URL:-http://backend:8080}
+      - RUNNER_HMAC_SECRET=${RUNNER_HMAC_SECRET:-local-dev-insecure-runner-hmac-secret-do-not-use-in-prod}
+      - RUNNER_LOG_LEVEL=${RUNNER_LOG_LEVEL:-info}
+      - RUNNER_MODEL_PROVIDER=${RUNNER_MODEL_PROVIDER:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - DISPATCH_POLL_INTERVAL_SECONDS=${DISPATCH_POLL_INTERVAL_SECONDS:-2}
+    depends_on:
+      backend:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    # Joins the samples stack's network as a second network (in addition to
+    # this project's own default network) so a project created against
+    # http://target-api:7102 (etc.) actually resolves from inside this
+    # container, which is the one that execs `runner run` and performs the
+    # Mode B readiness check against a project's base_url.
+    networks:
+      - default
+      - sample-targets
+    restart: unless-stopped
+
+networks:
+  # `external: true`: this file never creates this network — see the header
+  # comment above (docs/adr/0010-*.md). `make up` runs
+  # scripts/ensure-sample-targets-network.sh first, which creates it if
+  # missing (idempotent), so a bare `make up`/`docker compose up` still
+  # succeeds on a clean checkout with no samples profile running.
+  # docker-compose.samples.yml references the identical name, also
+  # `external: true`; see that file's header comment for the full isolation
+  # rationale.
+  sample-targets:
+    name: sample-targets
+    external: true

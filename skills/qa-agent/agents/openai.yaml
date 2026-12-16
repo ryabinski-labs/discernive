@@ -1,0 +1,4 @@
+interface:
+  display_name: "QA Agent"
+  short_description: "Run end-to-end QA, verify workflows and links, and file actionable bugs"
+  default_prompt: "Use $qa-agent to start this product locally with Podman by default, falling back to Docker only when needed (and for mobile apps, boot an emulator/simulator and drive the installed app end to end on-device), run worst-case functional end-to-end QA, use a safe test inbox or email preview tool for email-backed flows, use Stripe sandbox/test mode for Stripe-backed payment and billing flows, invoke visual-qa-agent for visual QA, delegate performance/security reviews to the specialist skills, file GitHub issues for confirmed bugs, and fix all found errors including pre-existing ones (with regression tests, landed via a PR)."

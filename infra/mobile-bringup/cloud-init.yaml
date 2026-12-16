@@ -1,0 +1,276 @@
+#cloud-config
+# A NOTE THAT COST FOUR DROPLETS: this file must be pure ASCII.
+#
+# cloud-init decodes user-data as latin-1. A UTF-8 em dash (E2 80 94) arrives
+# as U+0080, YAML forbids C1 control characters, and cloud-init discards the
+# ENTIRE config as "empty cloud config" -- reporting `status: done` while having
+# run nothing at all. Attempts 1 through 4 all failed this way, on an em dash
+# inside a comment, and each one looked from outside like a different bug.
+#
+# Validating with Python's yaml.safe_load does not catch it: Python decodes
+# UTF-8. Assert ASCII before the droplet is created, not after.
+# #247 M6a bring-up host. Attempt 4.
+#
+# This droplet has no SSH key and, from this attempt on, no sshd at all. That
+# constraint is the point, and it is also what has made the previous three
+# attempts expensive: a failure inside cloud-init returns exactly one bit --
+# "the runner never registered" -- about twenty-five minutes after it happened.
+#
+# Three attempts, three defects, none of them visible from outside:
+#
+#   1. `users:` with `groups: [kvm]`. On a minimal Ubuntu 24.04 cloud image the
+#      `kvm` group does not exist until a qemu package creates it, so `useradd`
+#      failed and the runner user was silently never created. Fixed by dropping
+#      the `users:` module and creating the user in runcmd after `groupadd -f`.
+#   2. The JIT config was generated without the three default labels, so the
+#      runner could never have matched `runs-on: [self-hosted, linux, x64,
+#      mobile-spike]`. That one was caught by reading the runner record instead
+#      of waiting for the queue to prove it.
+#   3. Suspected here: `./bin/installdependencies.sh || true`. At first boot
+#      Ubuntu's apt-daily and unattended-upgrades timers hold the dpkg lock for
+#      minutes. installdependencies fails, `|| true` discards the failure,
+#      libicu is never installed, `Runner.Listener` dies immediately on a
+#      missing .NET dependency, and `Restart=on-failure` crash-loops forever.
+#      Every symptom of this is identical to defect 1 from the outside.
+#
+# So attempt 4 changes two things. It waits for the apt lock and retries rather
+# than swallowing the failure, and it verifies `Runner.Listener --version`
+# actually runs *before* enabling the service, so a dependency problem is
+# recorded as a dependency problem.
+#
+# And it stops being blind twice over. SSH is available for this attempt under
+# a one-time exception, and /opt/status.py serves the bootstrap log and the
+# unit's state read-only on :8080, shutting itself off after an hour. The
+# endpoint is kept even though a shell exists, because it is what survives the
+# exception being withdrawn: it runs no shell, accepts no input, and serves a
+# fixed list of files that the credential never touches -- the JIT config is
+# written to /opt and is not among them.
+#
+# The runner is JIT-configured: single-use, expires in about an hour, and it
+# deregisters itself after exactly one job.
+
+# SSH on this host is a one-time, explicitly granted exception, taken because
+# three blind attempts have each cost twenty-five minutes to return a single
+# bit. It is scoped as narrowly as the grant allows: an ephemeral keypair
+# generated for this droplet alone and destroyed with it, key authentication
+# only, no password path.
+#
+# `ssh_pwauth: false` is the part that stays regardless. A droplet created with
+# no SSH key does not get *no* SSH -- DigitalOcean generates a root password,
+# mails it, and leaves password authentication enabled. Measured on attempt 3,
+# where `ssh -o PreferredAuthentications=none` came back
+# `Permission denied (publickey,password)` on a public IP. Attaching a key
+# closes that on its own; setting this makes it explicit rather than incidental.
+ssh_pwauth: false
+
+package_update: true
+packages:
+  - curl
+  - jq
+  - unzip
+  - git
+  - tar
+  - psmisc
+
+write_files:
+  - path: /opt/status.py
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env python3
+      """Read-only 'what happened' endpoint for a host with no shell access.
+
+      Serves a fixed allowlist of diagnostic files. It does not take a path
+      from the request, so there is nothing to traverse, and it runs no
+      subprocess a caller can influence. /opt/jitconfig.b64 is deliberately
+      absent from the list: it is the one secret on this box.
+
+      Self-terminates after an hour so the port does not outlive the question.
+      """
+      import http.server, subprocess, threading, os, sys
+
+      DEADLINE = 3600
+      FILES = [
+          "/var/log/spike-bootstrap.log",
+          "/var/log/spike-runner.log",
+          "/var/log/cloud-init-output.log",
+      ]
+
+      def body() -> bytes:
+          out = []
+          for path in FILES:
+              out.append(f"===== {path} =====")
+              try:
+                  with open(path, "r", errors="replace") as fh:
+                      out.append(fh.read()[-20000:])
+              except Exception as exc:
+                  out.append(f"(unreadable: {exc})")
+          out.append("===== systemctl status spike-runner =====")
+          try:
+              out.append(subprocess.run(
+                  ["systemctl", "status", "spike-runner.service", "--no-pager", "-l"],
+                  capture_output=True, text=True, timeout=10).stdout)
+          except Exception as exc:
+              out.append(f"(unavailable: {exc})")
+          return "\n".join(out).encode("utf-8", "replace")
+
+      class Handler(http.server.BaseHTTPRequestHandler):
+          def do_GET(self):
+              data = body()
+              self.send_response(200)
+              self.send_header("Content-Type", "text/plain; charset=utf-8")
+              self.send_header("Content-Length", str(len(data)))
+              self.end_headers()
+              self.wfile.write(data)
+          def log_message(self, *args):
+              pass
+
+      threading.Timer(DEADLINE, lambda: os._exit(0)).start()
+      http.server.HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+
+  - path: /opt/spike-status.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=#247 spike read-only status endpoint (expires after 1h)
+
+      [Service]
+      Type=simple
+      ExecStart=/usr/bin/python3 /opt/status.py
+      Restart=on-failure
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /opt/spike-runner.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=#247 mobile bring-up spike runner (single job, JIT)
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=runner
+      WorkingDirectory=/home/runner
+      ExecStart=/opt/run-runner.sh
+      Restart=on-failure
+      RestartSec=15
+      StandardOutput=append:/var/log/spike-runner.log
+      StandardError=append:/var/log/spike-runner.log
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /opt/run-runner.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      # `--jitconfig` takes the base64 blob as an argument; there is no
+      # documented file form, and this host cannot be inspected to find out.
+      set -euo pipefail
+      cd /home/runner
+      exec ./run.sh --jitconfig "$(cat /opt/jitconfig.b64)"
+
+  - path: /opt/bootstrap.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      # Every step idempotent: this may run more than once and must converge.
+      # Note the absence of `set -e`: a step that fails must be *reported*, and
+      # dying at the first one leaves the status endpoint with nothing to say.
+      set -uo pipefail
+      exec >>/var/log/spike-bootstrap.log 2>&1
+      echo "=== bootstrap $(date -u) ==="
+
+      RUNNER_VERSION="2.336.0"
+
+      say() { echo "[$(date -u +%H:%M:%S)] $*"; }
+
+      # Ubuntu's apt-daily and unattended-upgrades timers fire at first boot and
+      # hold the dpkg lock for minutes. Attempt 3 ran straight into that and
+      # discarded the result.
+      apt_ready() {
+        for _ in $(seq 1 60); do
+          if ! fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 &&
+             ! fuser /var/lib/apt/lists/lock  >/dev/null 2>&1; then
+            return 0
+          fi
+          say "apt lock held, waiting"
+          sleep 10
+        done
+        say "FAIL: apt lock still held after 10 minutes"
+        return 1
+      }
+
+      retry() {  # retry <attempts> <command...>
+        local n="$1"; shift
+        local i
+        for i in $(seq 1 "$n"); do
+          if "$@"; then return 0; fi
+          say "attempt $i/$n failed: $*"
+          sleep 15
+        done
+        say "FAIL: gave up after $n attempts: $*"
+        return 1
+      }
+
+      # The status endpoint comes up first, so that everything below this line
+      # is observable even when it fails.
+      install -m 0644 /opt/spike-status.service /etc/systemd/system/spike-status.service
+      systemctl daemon-reload
+      systemctl enable --now spike-status.service
+      say "status endpoint enabled on :8080"
+
+      # `-f` succeeds whether or not the group exists, which is defect 1's fix.
+      groupadd -f kvm
+      id -u runner >/dev/null 2>&1 || useradd -m -s /bin/bash runner
+      usermod -aG kvm runner
+      install -m 0440 /dev/stdin /etc/sudoers.d/90-runner <<<'runner ALL=(ALL) NOPASSWD:ALL'
+      say "user ready: $(id runner)"
+
+      cd /home/runner || { say "FAIL: /home/runner missing"; exit 1; }
+      if [ ! -x ./run.sh ]; then
+        retry 5 curl -fsSL -o runner.tar.gz \
+          "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz" \
+          || { say "FAIL: runner download"; exit 1; }
+        tar xzf runner.tar.gz || { say "FAIL: runner tar"; exit 1; }
+        rm -f runner.tar.gz
+      fi
+      say "runner unpacked: $(ls -1 | tr '\n' ' ')"
+
+      apt_ready
+      retry 5 ./bin/installdependencies.sh
+      say "installdependencies exit=$?"
+
+      chown -R runner:runner /home/runner
+      install -m 0644 /dev/null /opt/jitconfig.owned || true
+      chmod 0600 /opt/jitconfig.b64
+      chown runner:runner /opt/jitconfig.b64
+
+      # Defect 3's actual detector. If the .NET dependencies are missing this
+      # fails here, in the log, instead of as a silent crash-loop later.
+      if sudo -u runner ./bin/Runner.Listener --version; then
+        say "Runner.Listener runs -- dependencies satisfied"
+      else
+        say "FAIL: Runner.Listener cannot start; dependencies are incomplete"
+      fi
+
+      install -m 0644 /opt/spike-runner.service /etc/systemd/system/spike-runner.service
+      systemctl daemon-reload
+      systemctl enable --now spike-runner.service
+      say "=== bootstrap done ==="
+
+runcmd:
+  # The one-time SSH exception is spent. It bought the actual root cause in
+  # about ninety seconds after four blind twenty-five-minute cycles had each
+  # returned a single bit, and it is now withdrawn: no key is attached to the
+  # droplet and sshd is off before the runner ever registers.
+  #
+  # What replaces it is /opt/status.py, which is why that endpoint was built
+  # even while a shell existed. It runs no shell, accepts no input, serves a
+  # fixed allowlist that the JIT credential is deliberately not on, and expires
+  # after an hour.
+  - [ bash, -lc, "systemctl disable --now ssh || true" ]
+  - [ bash, -lc, "/opt/bootstrap.sh" ]

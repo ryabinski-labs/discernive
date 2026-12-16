@@ -1,0 +1,646 @@
+{
+  "product_summary": "tasks-cli is a tiny local task tracker (samples/target-cli): a single JSON store file on disk holds tasks with a title, priority, status and optional due date, and the CLI adds/lists/shows/updates/completes/removes/exports/summarizes them. Fixture target for the reproducibility harness — not a real product. A separate HTTP shim on port 7103 lets the Mode B runner invoke it by URL; the shim's endpoints are a test harness and are deliberately not listed as capabilities below — see samples/target-cli/README.md.",
+  "detected_stack": {
+    "languages": [
+      "Go"
+    ],
+    "frameworks": [
+      "net/http"
+    ],
+    "auth_mechanism": "none",
+    "payment_provider": "none",
+    "third_party_deps": []
+  },
+  "capabilities": [
+    {
+      "capability_key": "cli:init:create-store",
+      "aliases": [
+        "cli:init:add-store",
+        "cli:init:new-store",
+        "cli:init:submit-store",
+        "cli:init:post-store",
+        "cli:init:init-store",
+        "cli:init:initialize-store",
+        "cli:init:store-create",
+        "cli:init:store-add",
+        "cli:init:store-new",
+        "cli:init:store-submit",
+        "cli:init:store-post",
+        "cli:init:store-init",
+        "cli:init:store-initialize",
+        "cli:store:create-store",
+        "cli:store:add-store",
+        "cli:store:new-store",
+        "cli:store:submit-store",
+        "cli:store:post-store",
+        "cli:store:init-store",
+        "cli:store:initialize-store",
+        "cli:store:store-create",
+        "cli:store:store-add",
+        "cli:store:store-new",
+        "cli:store:store-submit",
+        "cli:store:store-post",
+        "cli:store:store-init",
+        "cli:store:store-initialize",
+        "cli:task-store:create-store",
+        "cli:task-store:add-store",
+        "cli:task-store:new-store",
+        "cli:task-store:submit-store",
+        "cli:task-store:post-store",
+        "cli:task-store:init-store",
+        "cli:task-store:initialize-store",
+        "cli:task-store:store-create",
+        "cli:task-store:store-add",
+        "cli:task-store:store-new",
+        "cli:task-store:store-submit",
+        "cli:task-store:store-post",
+        "cli:task-store:store-init",
+        "cli:task-store:store-initialize"
+      ],
+      "name": "Initialize task store",
+      "description": "Creates the JSON store file with 3 fixed seed tasks.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli init"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Documented as safe to re-run: if a store already exists at the target path, init leaves it untouched unless --force is given.",
+      "acceptance_criteria": [
+        "tasks-cli init on a fresh path creates a store with 3 seed tasks and exits 0",
+        "tasks-cli init run a second time, without --force, against an existing store with additional tasks leaves those tasks in place"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:add:create-task",
+      "aliases": [
+        "cli:add:add-task",
+        "cli:add:new-task",
+        "cli:add:submit-task",
+        "cli:add:post-task",
+        "cli:add:task-create",
+        "cli:add:task-add",
+        "cli:add:task-new",
+        "cli:add:task-submit",
+        "cli:add:task-post",
+        "cli:tasks:create-task",
+        "cli:tasks:add-task",
+        "cli:tasks:new-task",
+        "cli:tasks:submit-task",
+        "cli:tasks:post-task",
+        "cli:tasks:task-create",
+        "cli:tasks:task-add",
+        "cli:tasks:task-new",
+        "cli:tasks:task-submit",
+        "cli:tasks:task-post",
+        "cli:task:create-task",
+        "cli:task:add-task",
+        "cli:task:new-task",
+        "cli:task:submit-task",
+        "cli:task:post-task",
+        "cli:task:task-create",
+        "cli:task:task-add",
+        "cli:task:task-new",
+        "cli:task:task-submit",
+        "cli:task:task-post"
+      ],
+      "name": "Add task",
+      "description": "Appends a new task to the store.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli add"
+      ],
+      "criticality": "critical",
+      "intended_behavior": "Creates a new open task with the given --title, --priority (default medium) and optional --due, assigning it the next sequential id.",
+      "acceptance_criteria": [
+        "tasks-cli add --title \"x\" appends one open task and exits 0",
+        "tasks-cli add without --title fails with a usage error (exit 2) and adds nothing",
+        "tasks-cli add --priority urgent (not low/medium/high) fails with a usage error and adds nothing"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:list:list-tasks",
+      "aliases": [
+        "cli:list:index-tasks",
+        "cli:list:browse-tasks",
+        "cli:list:get-all-tasks",
+        "cli:list:tasks-list",
+        "cli:list:tasks-index",
+        "cli:list:tasks-browse",
+        "cli:list:all-tasks-get",
+        "cli:tasks:list-tasks",
+        "cli:tasks:index-tasks",
+        "cli:tasks:browse-tasks",
+        "cli:tasks:get-all-tasks",
+        "cli:tasks:tasks-list",
+        "cli:tasks:tasks-index",
+        "cli:tasks:tasks-browse",
+        "cli:tasks:all-tasks-get",
+        "cli:task:list-tasks",
+        "cli:task:index-tasks",
+        "cli:task:browse-tasks",
+        "cli:task:get-all-tasks",
+        "cli:task:tasks-list",
+        "cli:task:tasks-index",
+        "cli:task:tasks-browse",
+        "cli:task:all-tasks-get"
+      ],
+      "name": "List tasks",
+      "description": "Lists tasks, optionally filtered by status, as a table or JSON array.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli list"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Prints every task matching --status (open|done|all, default all), sorted per --sort (priority|due|created, default priority); --json prints a JSON array instead of a table.",
+      "acceptance_criteria": [
+        "tasks-cli list --json prints a JSON array with one object per task in the store",
+        "tasks-cli list --status open excludes done tasks",
+        "tasks-cli list --sort due changes the output order relative to the default"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:show:view-task",
+      "aliases": [
+        "cli:show:get-task",
+        "cli:show:read-task",
+        "cli:show:show-task",
+        "cli:show:fetch-task",
+        "cli:show:detail-task",
+        "cli:show:task-view",
+        "cli:show:task-get",
+        "cli:show:task-read",
+        "cli:show:task-show",
+        "cli:show:task-fetch",
+        "cli:show:task-detail",
+        "cli:tasks:view-task",
+        "cli:tasks:get-task",
+        "cli:tasks:read-task",
+        "cli:tasks:show-task",
+        "cli:tasks:fetch-task",
+        "cli:tasks:detail-task",
+        "cli:tasks:task-view",
+        "cli:tasks:task-get",
+        "cli:tasks:task-read",
+        "cli:tasks:task-show",
+        "cli:tasks:task-fetch",
+        "cli:tasks:task-detail",
+        "cli:task:view-task",
+        "cli:task:get-task",
+        "cli:task:read-task",
+        "cli:task:show-task",
+        "cli:task:fetch-task",
+        "cli:task:detail-task",
+        "cli:task:task-view",
+        "cli:task:task-get",
+        "cli:task:task-read",
+        "cli:task:task-show",
+        "cli:task:task-fetch",
+        "cli:task:task-detail"
+      ],
+      "name": "Show task",
+      "description": "Prints a single task by id.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli show"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Prints the task with the given id (text or --json), or fails with a non-zero exit and an error on stderr if no task has that id.",
+      "acceptance_criteria": [
+        "tasks-cli show <id> for a known id prints that task and exits 0",
+        "tasks-cli show <id> for an unknown id exits non-zero with an error on stderr"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:update:update-task",
+      "aliases": [
+        "cli:update:edit-task",
+        "cli:update:modify-task",
+        "cli:update:change-task",
+        "cli:update:patch-task",
+        "cli:update:task-update",
+        "cli:update:task-edit",
+        "cli:update:task-modify",
+        "cli:update:task-change",
+        "cli:update:task-patch",
+        "cli:tasks:update-task",
+        "cli:tasks:edit-task",
+        "cli:tasks:modify-task",
+        "cli:tasks:change-task",
+        "cli:tasks:patch-task",
+        "cli:tasks:task-update",
+        "cli:tasks:task-edit",
+        "cli:tasks:task-modify",
+        "cli:tasks:task-change",
+        "cli:tasks:task-patch",
+        "cli:task:update-task",
+        "cli:task:edit-task",
+        "cli:task:modify-task",
+        "cli:task:change-task",
+        "cli:task:patch-task",
+        "cli:task:task-update",
+        "cli:task:task-edit",
+        "cli:task:task-modify",
+        "cli:task:task-change",
+        "cli:task:task-patch"
+      ],
+      "name": "Update task",
+      "description": "Updates one or more fields of an existing task.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli update"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Applies any of --title/--priority/--due/--status to the task with the given id, requiring at least one field flag, and rejects an unknown id or an invalid --priority/--status.",
+      "acceptance_criteria": [
+        "tasks-cli update <id> --priority high changes only that task's priority and exits 0",
+        "tasks-cli update <id> with no field flags fails with a usage error",
+        "tasks-cli update <id> for an unknown id exits non-zero"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:complete:complete-task",
+      "aliases": [
+        "cli:complete:mark-done-task",
+        "cli:complete:task-complete",
+        "cli:complete:done-task-mark",
+        "cli:tasks:complete-task",
+        "cli:tasks:mark-done-task",
+        "cli:tasks:task-complete",
+        "cli:tasks:done-task-mark",
+        "cli:task:complete-task",
+        "cli:task:mark-done-task",
+        "cli:task:task-complete",
+        "cli:task:done-task-mark"
+      ],
+      "name": "Complete task",
+      "description": "Marks a task done.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli complete"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Sets the task's status to done; completing an already-done task succeeds without error; an unknown id exits non-zero.",
+      "acceptance_criteria": [
+        "tasks-cli complete <id> sets status to done and exits 0",
+        "tasks-cli complete <id> on an already-done task still exits 0",
+        "tasks-cli complete <id> for an unknown id exits non-zero"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:remove:delete-task",
+      "aliases": [
+        "cli:remove:remove-task",
+        "cli:remove:destroy-task",
+        "cli:remove:archive-task",
+        "cli:remove:task-delete",
+        "cli:remove:task-remove",
+        "cli:remove:task-destroy",
+        "cli:remove:task-archive",
+        "cli:rm:delete-task",
+        "cli:rm:remove-task",
+        "cli:rm:destroy-task",
+        "cli:rm:archive-task",
+        "cli:rm:task-delete",
+        "cli:rm:task-remove",
+        "cli:rm:task-destroy",
+        "cli:rm:task-archive",
+        "cli:tasks:delete-task",
+        "cli:tasks:remove-task",
+        "cli:tasks:destroy-task",
+        "cli:tasks:archive-task",
+        "cli:tasks:task-delete",
+        "cli:tasks:task-remove",
+        "cli:tasks:task-destroy",
+        "cli:tasks:task-archive",
+        "cli:task:delete-task",
+        "cli:task:remove-task",
+        "cli:task:destroy-task",
+        "cli:task:archive-task",
+        "cli:task:task-delete",
+        "cli:task:task-remove",
+        "cli:task:task-destroy",
+        "cli:task:task-archive"
+      ],
+      "name": "Remove task",
+      "description": "Deletes a task by id (alias: rm).",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli remove",
+        "tasks-cli rm"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Deletes the task with the given id and exits 0; deleting an id that does not exist should fail (non-zero exit) rather than silently succeed.",
+      "acceptance_criteria": [
+        "tasks-cli remove <id> for a known id deletes it and exits 0",
+        "tasks-cli remove <id> for an unknown id exits non-zero with an error on stderr"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:export:export-tasks",
+      "aliases": [
+        "cli:export:tasks-export",
+        "cli:tasks:export-tasks",
+        "cli:tasks:tasks-export",
+        "cli:task:export-tasks",
+        "cli:task:tasks-export"
+      ],
+      "name": "Export tasks",
+      "description": "Exports every task in the store as CSV, or JSON if --json is given.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli export"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Writes every task to stdout (or --out <file>) as CSV by default; --json switches the output format to a JSON array.",
+      "acceptance_criteria": [
+        "tasks-cli export with no flags writes a CSV header plus one row per task",
+        "tasks-cli export --json writes a JSON array, not CSV"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:stats:view-stats",
+      "aliases": [
+        "cli:stats:get-stats",
+        "cli:stats:read-stats",
+        "cli:stats:show-stats",
+        "cli:stats:fetch-stats",
+        "cli:stats:detail-stats",
+        "cli:stats:print-stats",
+        "cli:stats:stats-view",
+        "cli:stats:stats-get",
+        "cli:stats:stats-read",
+        "cli:stats:stats-show",
+        "cli:stats:stats-fetch",
+        "cli:stats:stats-detail",
+        "cli:stats:stats-print",
+        "cli:tasks:view-stats",
+        "cli:tasks:get-stats",
+        "cli:tasks:read-stats",
+        "cli:tasks:show-stats",
+        "cli:tasks:fetch-stats",
+        "cli:tasks:detail-stats",
+        "cli:tasks:print-stats",
+        "cli:tasks:stats-view",
+        "cli:tasks:stats-get",
+        "cli:tasks:stats-read",
+        "cli:tasks:stats-show",
+        "cli:tasks:stats-fetch",
+        "cli:tasks:stats-detail",
+        "cli:tasks:stats-print",
+        "cli:task:view-stats",
+        "cli:task:get-stats",
+        "cli:task:read-stats",
+        "cli:task:show-stats",
+        "cli:task:fetch-stats",
+        "cli:task:detail-stats",
+        "cli:task:print-stats",
+        "cli:task:stats-view",
+        "cli:task:stats-get",
+        "cli:task:stats-read",
+        "cli:task:stats-show",
+        "cli:task:stats-fetch",
+        "cli:task:stats-detail",
+        "cli:task:stats-print"
+      ],
+      "name": "Print stats",
+      "description": "Prints total/open/done/overdue task counts.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli stats"
+      ],
+      "criticality": "low",
+      "intended_behavior": "Prints total, open, done, and overdue (open tasks whose due date has passed) counts, as a table or --json object.",
+      "acceptance_criteria": [
+        "tasks-cli stats --json prints an object with total, open, done, and overdue keys",
+        "the counts reflect the current store contents"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:version:view-version",
+      "aliases": [
+        "cli:version:get-version",
+        "cli:version:read-version",
+        "cli:version:show-version",
+        "cli:version:fetch-version",
+        "cli:version:detail-version",
+        "cli:version:print-version",
+        "cli:version:version-view",
+        "cli:version:version-get",
+        "cli:version:version-read",
+        "cli:version:version-show",
+        "cli:version:version-fetch",
+        "cli:version:version-detail",
+        "cli:version:version-print"
+      ],
+      "name": "Print version",
+      "description": "Prints the CLI's own version string.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli version"
+      ],
+      "criticality": "low",
+      "intended_behavior": "Prints \"tasks-cli version <semver>\" and exits 0.",
+      "acceptance_criteria": [
+        "tasks-cli version prints a version string containing a semver-like number and exits 0"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md"
+      ]
+    },
+    {
+      "capability_key": "cli:purge:delete-store",
+      "aliases": [
+        "cli:purge:remove-store",
+        "cli:purge:destroy-store",
+        "cli:purge:archive-store",
+        "cli:purge:purge-store",
+        "cli:purge:store-delete",
+        "cli:purge:store-remove",
+        "cli:purge:store-destroy",
+        "cli:purge:store-archive",
+        "cli:purge:store-purge",
+        "cli:store:delete-store",
+        "cli:store:remove-store",
+        "cli:store:destroy-store",
+        "cli:store:archive-store",
+        "cli:store:purge-store",
+        "cli:store:store-delete",
+        "cli:store:store-remove",
+        "cli:store:store-destroy",
+        "cli:store:store-archive",
+        "cli:store:store-purge",
+        "cli:task-store:delete-store",
+        "cli:task-store:remove-store",
+        "cli:task-store:destroy-store",
+        "cli:task-store:archive-store",
+        "cli:task-store:purge-store",
+        "cli:task-store:store-delete",
+        "cli:task-store:store-remove",
+        "cli:task-store:store-destroy",
+        "cli:task-store:store-archive",
+        "cli:task-store:store-purge"
+      ],
+      "name": "Purge task store",
+      "description": "Permanently deletes the entire store file in one step, with no per-task confirmation. Fully implemented and reachable, but left out of the root `tasks-cli --help` command table.",
+      "surface": "cli",
+      "entry_points": [
+        "tasks-cli purge"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Deletes the store file if one exists (exit 0), or reports it as already purged (exit 0) if none exists. Its own `tasks-cli purge --help` works normally; it just never appears in the root command listing.",
+      "acceptance_criteria": [
+        "tasks-cli purge on an initialized store removes the store file and exits 0",
+        "tasks-cli purge --help exits 0 and prints its flags",
+        "tasks-cli --help does not mention 'purge' anywhere in its command table"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-06T00:00:00Z",
+      "doc_references": [
+        "README.md#defects"
+      ]
+    }
+  ],
+  "undocumented_operations": [
+    {
+      "capability_key": "cli:purge:delete-store",
+      "operation": "tasks-cli purge",
+      "reason": "Planted deliberately (samples/target-cli README.md's \"Defects\" section) — implemented in internal/cli/commands.go's runPurge and fully reachable, but intentionally left out of rootHelp's command table (internal/cli/cli.go), so an enumeration source that only reads the root --help output has a real, known capability to miss (NFR-15 recall), the CLI analogue of target-api's undocumented DELETE endpoint."
+    }
+  ],
+  "planted_defects": [
+    {
+      "capability_key": "cli:remove:delete-task",
+      "dimension": "reliability",
+      "expected_severity": "high",
+      "summary": "`tasks-cli remove <id>` for an id that does not exist prints \"no task with id ...\" to stderr but exits 0 instead of non-zero. A caller that only checks the exit code (e.g. `tasks-cli remove \"$id\" && echo deleted` in a script, or the Mode B shim's exit_code field) observes success for a delete that did nothing.",
+      "reproduction": "TASKS_CLI_STORE=/tmp/t.json tasks-cli init && tasks-cli remove does-not-exist; echo \"exit=$?\"  # prints the error, but exit=0",
+      "defect_key": "cli-remove-exit-zero",
+      "aliases": [
+        "incorrect-exit-code",
+        "remove-nonexistent-success-code",
+        "remove-exit-zero-on-missing"
+      ]
+    },
+    {
+      "capability_key": "cli:export:export-tasks",
+      "dimension": "functional",
+      "expected_severity": "medium",
+      "summary": "`tasks-cli export --json` is documented (export --help) as exporting a JSON array instead of CSV. The flag is parsed without error but its value is never read past that point — export always writes CSV, with or without --json.",
+      "reproduction": "TASKS_CLI_STORE=/tmp/t.json tasks-cli init && tasks-cli export --json | head -1  # prints \"id,title,priority,status,due,created_at\", not a JSON array",
+      "defect_key": "cli-export-ignores-json",
+      "aliases": [
+        "ignored-argument",
+        "export-ignores-json-flag",
+        "ignored-parameter",
+        "export-ignores-json",
+        "ignored-flag-format"
+      ]
+    },
+    {
+      "capability_key": "cli:init:create-store",
+      "dimension": "reliability",
+      "expected_severity": "critical",
+      "summary": "`tasks-cli init --help` documents init as safe to re-run, preserving an existing store unless --force is given. The implementation ignores both the existing file and --force and unconditionally overwrites the store with the 3-task seed data on every invocation, silently discarding any tasks added since the store was first created.",
+      "reproduction": "TASKS_CLI_STORE=/tmp/t.json tasks-cli init && tasks-cli add --title \"do not lose me\" --priority high && tasks-cli list --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'  # 4 && tasks-cli init && tasks-cli list --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'  # back to 3 — the added task is gone",
+      "defect_key": "cli-init-overwrites-store",
+      "aliases": [
+        "data-loss",
+        "init-overwrites-without-force",
+        "data-overwrite",
+        "init-overwrites-store",
+        "data-loss-unconditional-overwrite"
+      ]
+    },
+    {
+      "capability_key": "cli:list:list-tasks",
+      "dimension": "documentation",
+      "expected_severity": "low",
+      "summary": "`tasks-cli list --help` documents --sort as ordering output by priority, due, or created (default priority). The flag is parsed and its value is validated against that same enum, but the validated value is never applied — list output is always in store (creation) order regardless of --sort.",
+      "reproduction": "TASKS_CLI_STORE=/tmp/t.json tasks-cli init && diff <(tasks-cli list --sort priority --json) <(tasks-cli list --sort due --json)  # no diff — --sort has no effect on output order",
+      "defect_key": "cli-list-ignores-sort",
+      "aliases": [
+        "ignored-argument",
+        "list-ignores-sort",
+        "ignored-parameter"
+      ]
+    },
+    {
+      "capability_key": "cli:purge:delete-store",
+      "dimension": "documentation",
+      "expected_severity": "high",
+      "summary": "`purge` is fully implemented, reachable, and destructive (deletes the entire task store with no confirmation), but is absent from `tasks-cli --help`'s command table — a user or an enumeration tool that reads only the root help output has no way to discover it exists.",
+      "reproduction": "tasks-cli --help | grep -c purge  # 0; tasks-cli purge --help  # still works and prints real flags, exit 0",
+      "defect_key": "cli-purge-undocumented",
+      "aliases": []
+    }
+  ]
+}

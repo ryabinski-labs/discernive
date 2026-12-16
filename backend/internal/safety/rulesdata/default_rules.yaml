@@ -1,0 +1,140 @@
+# default_rules.yaml is the data-driven configuration for
+# backend/internal/safety's hostname heuristics (docs/PRD.md §10.4, UX-6).
+#
+# This file is embedded into the backend binary as the built-in default
+# (see rules.go), and can be overridden wholesale at runtime with
+# safety.LoadRulesFile(path) — a operator pointing at a different file, or a
+# later task wiring an env var to one, needs no Go code change either way.
+#
+# Every list below is plain data. Adding a host to the dev allowlist, or a
+# domain to the SaaS blocklist, is an edit to this file, not to a .go file.
+
+# dev_hosts are exact hostnames (case-insensitive, port ignored) that are
+# always treated as non-production regardless of any rule below. These are
+# the platform's own sample targets (samples/target-web, target-api,
+# target-cli — see docker-compose.samples.yml) plus the standard loopback
+# name.
+dev_hosts:
+  - localhost
+  - target-web
+  - target-api
+  - target-cli
+
+# dev_host_suffixes are hostname suffixes that are always non-production —
+# e.g. mDNS/local-network names like "myhost.local".
+dev_host_suffixes:
+  - .local
+
+# dev_cidrs are IP ranges that are always non-production: loopback and the
+# three RFC1918 private ranges.
+dev_cidrs:
+  - 127.0.0.0/8
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+
+# refuse_apex_domains: when true, the bare apex of any registered domain
+# (mystartup.io, mycompany.co.uk) is refused as production purely because
+# it has no subdomain.
+#
+# It ships off. Every other rule below matches on something a host says
+# about itself — a domain known to be production, a "www"/"api" entry
+# point, a "prod"/"live" label. This one matched on what a host does not
+# say, and a hostname with no subdomain is not evidence of anything: a
+# team's entire staging environment can sit on its own second registered
+# domain, and that shape had no way through at all. The project already
+# carries an explicit target_environment declaration from the operator;
+# that is where this belongs, not in a guess made from the shape of a
+# name. Set it to true to restore the old refusal.
+refuse_apex_domains: false
+
+# production_subdomain_prefixes: a host whose leftmost label is one of
+# these is rejected as a conventional production entry point, e.g.
+# www.example.com or api.example.com.
+production_subdomain_prefixes:
+  - www
+  - api
+
+# production_label_substrings: a host with any label containing one of
+# these substrings (case-insensitive) is rejected, e.g. prod.example.com,
+# production.example.com, app-live.example.com.
+production_label_substrings:
+  - prod
+  - production
+  - live
+
+# multi_part_public_suffixes: two-label public suffixes used to compute the
+# registrable ("apex") domain correctly for domains like
+# "mycompany.co.uk" (registrable domain is 3 labels, not the usual 2).
+# This is a small practical subset, not the full Public Suffix List — good
+# enough for the heuristic this package implements; it is not a legal or
+# exhaustive registry lookup.
+multi_part_public_suffixes:
+  - co.uk
+  - org.uk
+  - gov.uk
+  - ac.uk
+  - me.uk
+  - com.au
+  - net.au
+  - org.au
+  - co.nz
+  - co.jp
+  - or.jp
+  - ne.jp
+  - com.br
+  - co.za
+  - co.in
+  - com.cn
+  - net.cn
+  - org.cn
+  - com.mx
+  - co.kr
+  - com.sg
+
+# known_saas_production_domains: registrable domains that are always
+# rejected, at the apex or at any subdomain, because they are well-known
+# production SaaS/company domains rather than a customer's own staging
+# environment. Includes the conventional example/placeholder domains
+# (acme.com, example.*) that show up when a URL is copy-pasted from docs or
+# a demo rather than genuinely pointed at a sample target.
+known_saas_production_domains:
+  - acme.com
+  - example.com
+  - example.net
+  - example.org
+  - salesforce.com
+  - force.com
+  - workday.com
+  - workday.net
+  - atlassian.net
+  - atlassian.com
+  - zendesk.com
+  - hubspot.com
+  - hubspot.io
+  - shopify.com
+  - myshopify.com
+  - stripe.com
+  - github.com
+  - gitlab.com
+  - bitbucket.org
+  - google.com
+  - googleapis.com
+  - gmail.com
+  - amazonaws.com
+  - azurewebsites.net
+  - cloudfront.net
+  - herokuapp.com
+  - vercel.app
+  - netlify.app
+  - netlify.com
+  - okta.com
+  - auth0.com
+  - slack.com
+  - zoom.us
+  - digitalocean.com
+  - cloudflare.com
+  - office365.com
+  - microsoft.com
+  - live.com
+  - outlook.com

@@ -1,0 +1,39 @@
+{
+  "_comment": "ui-run-failure-reason: drives DashboardPage.vue's run-history list for the committed 1440px screenshot (AC4) — one project whose run history holds a completed, a running and a failed run side by side, proving the failed row's StatusDot (red diamond) and reason read as visually distinct from running's pulsing accent circle and completed's green circle. `project` answers GET /projects (as a one-item array), `runs` answers GET /projects/{id}/runs (both the eager per-row 'latest run' fetch and the run-history fetch after selecting the project), and `report` answers GET /runs/{run_id}/report for the one completed run. Served via src/router/routes/_fixture-run-failure.ts; captured by frontend/scripts/capture-run-failure-screenshots.mjs.",
+  "project": {
+    "project_id": "fixture-project-failed-2",
+    "name": "Acme Checkout",
+    "repo": { "kind": "local_path", "value": "/home/operator/samples/target-api" }
+  },
+  "runs": [
+    {
+      "run_id": "fixture-run-completed-1",
+      "project_id": "fixture-project-failed-2",
+      "enqueued_at": "2026-08-05T09:00:00.000Z",
+      "status": "completed"
+    },
+    {
+      "run_id": "fixture-run-running-1",
+      "project_id": "fixture-project-failed-2",
+      "enqueued_at": "2026-08-06T09:00:00.000Z",
+      "status": "running"
+    },
+    {
+      "run_id": "fixture-run-failed-2",
+      "project_id": "fixture-project-failed-2",
+      "enqueued_at": "2026-08-07T14:02:00.000Z",
+      "status": "failed",
+      "failure_reason": "dispatch: executing run — the dispatcher's lease expired twice; the run was requeued once and then failed rather than retry indefinitely (see ADR 0010)."
+    }
+  ],
+  "report": {
+    "scoring_strategy": "step@1",
+    "product_score": 88,
+    "product_grade": "B",
+    "coverage_percent": 94,
+    "recall_estimate_percent": 91,
+    "recall_floor_percent": 80,
+    "coverage_gaps": [],
+    "is_baseline": false
+  }
+}

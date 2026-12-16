@@ -1,0 +1,62 @@
+{
+  "name": "@ryabinski-labs/discernive-runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript sidecar on @google/genai. Orchestrates phases, owns all agent execution, streams SDKMessage events to the control plane.",
+  "license": "MIT",
+  "author": "ryabinski-labs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ryabinski-labs/discernive.git",
+    "directory": "runner"
+  },
+  "bugs": {
+    "url": "https://github.com/ryabinski-labs/discernive/issues"
+  },
+  "homepage": "https://github.com/ryabinski-labs/discernive#readme",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "runner": "dist/index.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && mkdir -p dist/schemas dist/prompts/system && cp src/schemas/*.json dist/schemas/ && cp src/prompts/system/*.md dist/prompts/system/",
+    "cli": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
+    "generate": "tsx scripts/generate.ts",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "generate:handoffs": "tsx scripts/generate-handoffs.ts",
+    "update-models": "node ../scripts/update-models.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^2.17.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "playwright": "^1.62.1",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^9.18.0",
+    "json-schema-to-typescript": "^15.0.4",
+    "tsx": "^4.23.8",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^4.1.12"
+  }
+}

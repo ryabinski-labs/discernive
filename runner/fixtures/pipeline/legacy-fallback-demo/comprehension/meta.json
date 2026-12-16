@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "legacy-fallback-demo-comprehension",
+  "project": "samples/legacy-fallback-demo",
+  "run_id": "legacy-fallback-demo-comprehension-run",
+  "model": "claude-opus-4-6-20261101",
+  "bundle_version": "1.0.0",
+  "options_hash": "1111111111111111111111111111111111111111111111111111111111111112",
+  "cost_usd": 0.05,
+  "message_count": 0,
+  "started_at": "2026-08-06T00:00:00.000Z",
+  "completed_at": "2026-08-06T00:00:05.000Z",
+  "capture": "synthetic"
+}

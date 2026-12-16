@@ -1,0 +1,39 @@
+{
+  "capability_key": "web:/login:magic-link-signin",
+  "dimension": "functional",
+  "finding_type": "broken-auth-link",
+  "severity": "critical",
+  "title": "Magic link sign-in fails silently on second click",
+  "user_impact": "A user who double-clicks the emailed link (common on mobile) is left on an error page with no way to sign in without requesting a new link.",
+  "location": {
+    "kind": "route",
+    "value": "/auth/callback",
+    "line": 42
+  },
+  "expected_behavior": "The second click on an already-consumed link redirects to /login with a clear 'link already used' message.",
+  "observed_behavior": "The second click renders an unstyled 500 page with a raw stack trace.",
+  "reproduction_steps": [
+    "Request a magic link for a valid account.",
+    "Click the emailed link once — confirm sign-in succeeds.",
+    "Click the same link again."
+  ],
+  "evidence": [
+    {
+      "kind": "screenshot",
+      "ref": "evidence/finding-001-second-click.png",
+      "caption": "Raw 500 stack trace shown to the user."
+    },
+    {
+      "kind": "log",
+      "ref": "evidence/finding-001-server.log"
+    }
+  ],
+  "recommendation": {
+    "summary": "Catch the token-already-consumed case in the callback handler and redirect to /login with a flash message instead of letting the exception propagate.",
+    "location": "backend/internal/auth/callback.go:42",
+    "target_behavior": "A reused token redirects to /login with a 'This link has already been used' message."
+  },
+  "effort_estimate": "S",
+  "source": "reproduced",
+  "confidence": "tested"
+}

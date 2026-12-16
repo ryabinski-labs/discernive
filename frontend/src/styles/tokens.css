@@ -1,0 +1,340 @@
+/**
+ * Design tokens — the single source of truth for color, type, space, radius,
+ * shadow and motion.
+ *
+ * Direction: "Calibration". Discernive issues verdicts backed by reproducible
+ * evidence, so the interface is a precision instrument's readout and the
+ * certificate it prints. Dark is the working surface; light is the report.
+ * Both are first-class — see the theming contract below.
+ *
+ * This replaces the earlier Linear-like, light-theme-only direction
+ * (docs/adr/0016-calibration-design-system.md records why). Every custom
+ * property name from that system is still defined here, so no component had
+ * to change to keep working — only the values, plus the additions the new
+ * hierarchy needs (a display scale for the score readout, a micro step for
+ * table meta, and dark-theme counterparts for every color).
+ *
+ * Rule for every other file under src/: reference these custom properties,
+ * never a literal hex value.
+ *
+ * THEMING CONTRACT — three states, not two:
+ *   :root                                    complete LIGHT palette
+ *   @media (prefers-color-scheme: dark)      dark, guarded by
+ *     :root:not([data-theme='light'])        so an explicit light choice wins
+ *   :root[data-theme='dark']                 so the toggle wins the other way
+ * Only color tokens are redefined per theme. Never give a color its sole
+ * definition inside a media or [data-theme] block — a token defined only
+ * there is undefined in the un-stamped default state, which is what most
+ * visitors actually get.
+ */
+
+:root {
+  /* ---------------------------------------------------------------------
+   * Neutrals — LIGHT: warm paper, not blue-grey. The report this product
+   * prints should read as a document, so the ground is stock, not screen.
+   * --------------------------------------------------------------------- */
+  --color-bg: #f6f5f1;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #edece6;
+  --color-border: #dedbd1;
+  --color-border-strong: #bab6a8;
+  --color-text: #191813;
+  --color-text-muted: #5c594e;
+  --color-text-faint: #807c6f;
+
+  /* Scrim behind a modal or the off-canvas nav. A token, not an inline
+   * rgba(): the light value is invisible over a dark ground, so this has
+   * to change with the theme like any other color. */
+  --color-backdrop: rgba(25, 24, 19, 0.45);
+
+  /* Hover wash for controls sitting on an INVERTED surface — the toast
+   * paints itself --color-text and its content --color-surface, so a hover
+   * tint there has to be the opposite polarity to the rest of the app, and
+   * has to flip with the theme or it vanishes when the toast turns light. */
+  --color-inverse-hover: rgba(255, 255, 255, 0.14);
+
+  /* ---------------------------------------------------------------------
+   * One interactive accent. Deliberately a deep instrument teal rather than
+   * the previous #2954ff: generic SaaS blue, and it sat close enough to
+   * `blocked` violet to blur at badge size. Teal collides with none of the
+   * five status hues (green / amber / red / violet / grey), which is the
+   * constraint that actually decides this value.
+   * --------------------------------------------------------------------- */
+  --color-accent: #0a6b7c;
+  --color-accent-hover: #085764;
+  --color-accent-active: #06434d;
+  --color-accent-contrast: #ffffff;
+  --color-accent-wash: #e2f1f4;
+
+  /* ---------------------------------------------------------------------
+   * Semantic status — pass / warn / fail / blocked / untested. Each is a
+   * distinct hue family AND, in StatusDot, a distinct shape, so status is
+   * never carried by color alone. `blocked` stays violet: a blocked
+   * capability is a coverage gap, not a failure, and must never read as
+   * `pass`. `untested` is the only one without a solid fill — "we haven't
+   * looked yet" is a different claim than "we looked and it's fine".
+   * --------------------------------------------------------------------- */
+  --color-pass: #1a7f45;
+  --color-pass-wash: #e6f6ec;
+  --color-pass-text: #106032;
+
+  --color-warn: #a75d0a;
+  --color-warn-wash: #fbf1e2;
+  --color-warn-text: #874a06;
+
+  --color-fail: #b32020;
+  --color-fail-wash: #fbeaea;
+  --color-fail-text: #8e1919;
+
+  --color-blocked: #6d3ad4;
+  --color-blocked-wash: #f0eafc;
+  --color-blocked-text: #5628ad;
+
+  --color-untested: #78766c;
+  --color-untested-wash: #eeece6;
+  --color-untested-text: #56544b;
+
+  /* Severity is its own axis and needs a middle step that is neither an
+   * alert nor the interactive hue. A muted olive-tan: same warm family as
+   * critical and high, desaturated enough to read as a step down, far
+   * enough from `low` grey not to collapse into it. 5.5:1 on its own wash. */
+  --color-severity-medium-wash: #f5f2e6;
+  --color-severity-medium-text: #6b5f34;
+
+  /* Back-compat aliases consumed by earlier primitives (InlineNotice).
+   * `danger` === `fail`, `success` === `pass` — so nothing in src/ ever
+   * hand-rolls a second red or green. */
+  --color-danger: var(--color-fail);
+  --color-danger-wash: var(--color-fail-wash);
+  --color-success: var(--color-pass);
+  --color-success-wash: var(--color-pass-wash);
+
+  /* ---------------------------------------------------------------------
+   * Type — three self-hosted variable faces, imported once in main.css.
+   * Self-hosted, not a CDN link: no third-party fetch on a page that shows
+   * customers' capability maps, and no render-blocking external request.
+   *
+   *   display — Archivo. A technical grotesque with tight apertures; used
+   *             for headings and, above all, the score readout, where its
+   *             numerals carry the weight the number deserves.
+   *   sans    — Public Sans. Neutral workhorse that stays legible at the
+   *             13-14px this interface actually runs at.
+   *   mono    — JetBrains Mono. Capability keys, endpoints, scoring
+   *             strategies, evidence ids — the data spine of the product.
+   * --------------------------------------------------------------------- */
+  --font-display: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Public Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Nine steps. The old scale had six and topped out at 24px, which is why
+   * the score — the entire output of a run — rendered at the same size as a
+   * section heading. `2xl` and `display` exist for that readout; `2xs` is
+   * for table eyebrows and row meta that were previously forced up to 12px. */
+  --text-2xs: 0.6875rem; /* 11px */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-md: 1rem; /* 16px */
+  --text-lg: 1.25rem; /* 20px */
+  --text-xl: 1.5rem; /* 24px */
+  --text-2xl: 2rem; /* 32px */
+  --text-display: 3.5rem; /* 56px */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  /* For the display readout, where 1.25 leaves a visible gap under a number
+   * that is meant to sit tight against its label. */
+  --leading-flush: 1;
+
+  /* Tracking. Uppercase eyebrows need it; large display numerals need it
+   * negative or they read loose. */
+  --tracking-eyebrow: 0.08em;
+  --tracking-display: -0.03em;
+
+  /* ---------------------------------------------------------------------
+   * Space — strict 4px scale. --space-N is always N × 4px.
+   * --------------------------------------------------------------------- */
+  --space-0: 0px;
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-7: 1.75rem; /* 28px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
+  --space-16: 4rem; /* 64px */
+
+  /* Dense row height — the target band for table/list rows is 28–32px. */
+  --row-height-min: 1.75rem; /* 28px */
+  --row-height-dense: 2rem; /* 32px */
+  --row-height-max: 2rem; /* 32px */
+
+  /* ---------------------------------------------------------------------
+   * Borders — hairline everywhere. One width, three weights of color.
+   * --------------------------------------------------------------------- */
+  --border-width: 1px;
+  --border-hairline: 1px solid var(--color-border);
+  --border-hairline-strong: 1px solid var(--color-border-strong);
+  --border-hairline-accent: 1px solid var(--color-accent);
+
+  /* ---------------------------------------------------------------------
+   * Radius / shadow / motion.
+   * --------------------------------------------------------------------- */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 999px;
+
+  --shadow-sm: 0 1px 2px rgba(25, 24, 19, 0.06);
+  --shadow-md: 0 4px 16px rgba(25, 24, 19, 0.08);
+  --shadow-lg: 0 12px 32px rgba(25, 24, 19, 0.14);
+
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Focus ring — a 2px "moat" in the surface color keeps it legible over any
+   * background, then a 2px accent ring outside it. */
+  --focus-ring: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-accent);
+  --focus-ring-inset: 0 0 0 2px var(--color-accent) inset;
+
+  /* Named z-index scale — never guessed per component. */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-modal-backdrop: 300;
+  --z-modal: 310;
+  --z-toast: 400;
+
+  /* ---------------------------------------------------------------------
+   * Breakpoints — documentation-only as custom properties (`@media` cannot
+   * read one). The identical scale is exported from styles/breakpoints.ts
+   * as `BREAKPOINTS`; real `@media` rules hard-code the matching literal and
+   * must be kept in sync by hand.
+   * --------------------------------------------------------------------- */
+  --breakpoint-sm: 480px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+  --breakpoint-2xl: 1536px;
+
+  --breakpoint-sidebar-collapse: 768px;
+}
+
+/* ---------------------------------------------------------------------------
+ * DARK — the instrument surface.
+ *
+ * Guarded with :not([data-theme='light']) so that a viewer who has explicitly
+ * chosen light keeps light even on a dark OS. Only color tokens are
+ * redefined; type, space, radius and motion are theme-independent.
+ *
+ * Dark is not an inversion of light. Elevation stops being a drop shadow and
+ * becomes a lighter surface plus a border, because a shadow over a near-black
+ * ground is invisible; the accent moves from a deep teal (which needs to be
+ * dark enough to read on white) to a bright cyan (which needs to be light
+ * enough to read on graphite); and every status hue is re-picked against the
+ * dark ground rather than reused, since #1a7f45 on #0e1113 fails contrast.
+ * ------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #0d1012;
+    --color-surface: #15191c;
+    --color-surface-sunken: #101416;
+    --color-border: #262c31;
+    --color-border-strong: #3d454b;
+    --color-text: #e9ecee;
+    --color-text-muted: #9aa3a9;
+    --color-text-faint: #757e85;
+    --color-backdrop: rgba(0, 0, 0, 0.62);
+    --color-inverse-hover: rgba(0, 0, 0, 0.14);
+
+    --color-accent: #2bd4ec;
+    --color-accent-hover: #6ee4f5;
+    --color-accent-active: #a6f0fa;
+    --color-accent-contrast: #04222a;
+    --color-accent-wash: #0d2f36;
+
+    --color-pass: #35c46e;
+    --color-pass-wash: #0e2b1b;
+    --color-pass-text: #6fdc9a;
+
+    --color-warn: #e09025;
+    --color-warn-wash: #2f2210;
+    --color-warn-text: #f0b45f;
+
+    --color-fail: #ef5b5b;
+    --color-fail-wash: #331616;
+    --color-fail-text: #ff8f8f;
+
+    --color-blocked: #a274f5;
+    --color-blocked-wash: #241a3b;
+    --color-blocked-text: #c3a3ff;
+
+    --color-untested: #7c848a;
+    --color-untested-wash: #1b2023;
+    --color-untested-text: #a8b0b6;
+
+    --color-severity-medium-wash: #2a2717;
+    --color-severity-medium-text: #cbbd80;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.55);
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* The explicit dark choice, so the in-app toggle wins over a light OS. Same
+ * values as the media block above — duplicated rather than shared because a
+ * custom property cannot be aliased across an unmatched media query. */
+:root[data-theme='dark'] {
+  --color-bg: #0d1012;
+  --color-surface: #15191c;
+  --color-surface-sunken: #101416;
+  --color-border: #262c31;
+  --color-border-strong: #3d454b;
+  --color-text: #e9ecee;
+  --color-text-muted: #9aa3a9;
+  --color-text-faint: #757e85;
+  --color-backdrop: rgba(0, 0, 0, 0.62);
+  --color-inverse-hover: rgba(0, 0, 0, 0.14);
+
+  --color-accent: #2bd4ec;
+  --color-accent-hover: #6ee4f5;
+  --color-accent-active: #a6f0fa;
+  --color-accent-contrast: #04222a;
+  --color-accent-wash: #0d2f36;
+
+  --color-pass: #35c46e;
+  --color-pass-wash: #0e2b1b;
+  --color-pass-text: #6fdc9a;
+
+  --color-warn: #e09025;
+  --color-warn-wash: #2f2210;
+  --color-warn-text: #f0b45f;
+
+  --color-fail: #ef5b5b;
+  --color-fail-wash: #331616;
+  --color-fail-text: #ff8f8f;
+
+  --color-blocked: #a274f5;
+  --color-blocked-wash: #241a3b;
+  --color-blocked-text: #c3a3ff;
+
+  --color-untested: #7c848a;
+  --color-untested-wash: #1b2023;
+  --color-untested-text: #a8b0b6;
+
+  --color-severity-medium-wash: #2a2717;
+  --color-severity-medium-text: #cbbd80;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.65);
+}

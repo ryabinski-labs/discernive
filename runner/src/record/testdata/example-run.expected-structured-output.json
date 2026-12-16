@@ -1,0 +1,29 @@
+[
+  {
+    "uuid": "00000000-0000-0000-0000-000000000002",
+    "session_id": "example-session",
+    "structured_output": {
+      "product_summary": "A CLI task tracker that lets a user add, list and complete tasks stored in a local file.",
+      "detected_stack": {
+        "languages": ["typescript"],
+        "frameworks": [],
+        "auth_mechanism": "none",
+        "payment_provider": "none",
+        "third_party_deps": []
+      },
+      "capabilities": [
+        {
+          "capability_key": "cli:tasks-add:add-task",
+          "name": "Add task",
+          "surface": "cli",
+          "criticality": "high",
+          "intended_behavior": "Running the add command with a title creates a new incomplete task and persists it.",
+          "acceptance_criteria": ["Running \"tasks add <title>\" exits 0 and the task appears in \"tasks list\"."],
+          "provenance": "auto",
+          "provenance_actor": "system",
+          "provenance_at": "2026-08-05T00:00:00.000Z"
+        }
+      ]
+    }
+  }
+]

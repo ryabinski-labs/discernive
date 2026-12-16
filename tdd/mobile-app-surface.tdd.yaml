@@ -1,0 +1,690 @@
+schema: tdd-artifact/v1
+feature: mobile-app-surface
+title: The mobile app surface
+source:
+  prd: docs/prd-mobile-app-surface.md
+  prd_sha256: 026cf5733672f8e0d363399aeb2b1fcfe3ceff34ea95cc1e91367066fa1dbf6d
+defaults:
+  priority: P2
+non_goals:
+  - Real-device clouds (Firebase Test Lab, BrowserStack, Sauce Labs) — NM1
+  - Fetching a published binary from App Store Connect or Google Play — NM2, impossible per C1
+  - Testing against production listings, live IAP, or live push — NM3
+  - Publishing, signing, or releasing the customer's app — NM4
+  - Wear OS, tvOS, Android Auto, CarPlay, foldable and tablet layouts — NM5
+  - Game engines with no accessibility tree (Unity, Unreal) — NM6
+open_questions:
+  - id: OQ-M1
+    text: >-
+      Does the ADR 0039 EphemeralVmSandbox host expose /dev/kvm to the sandbox? Must be
+      answered by measurement on the target host. Without nested virtualisation a
+      software-rendered emulator cannot produce a publishable D6 number.
+    blocks: [REQ-M06]
+  - id: OQ-M2
+    text: >-
+      What is the build success rate across a >=30-repo mobile corpus? The corpus does not
+      exist yet. The threshold below which mobile markets as artifact-upload-only is unset.
+    blocks: [REQ-M02]
+  - id: OQ-M3
+    text: >-
+      Is mobile_nav one discovery source or two (android_nav, ios_nav)? Affects how honestly
+      DegradedSource reasons read for a project shipping both platforms.
+    blocks: [REQ-M07]
+  - id: OQ-M4
+    text: >-
+      Default automation adapter — UiAutomator2/XCUITest direct, or Maestro as a
+      cross-platform layer? To be decided on M6a spike evidence.
+    blocks: [REQ-M05]
+  - id: OQ-M5
+    text: >-
+      Does a WebView-only shell app (Capacitor/Cordova) score as surface mobile or web? PRD
+      §4 leans mobile; unsettled until it gets the ADR 0032 treatment, and until then it will
+      be re-decided per run — the exact instability ADR 0032 exists to stop.
+    blocks: [REQ-M08]
+  - id: OQ-M6
+    text: >-
+      Is there demand? PRD §4.2 N3 required evidence rather than assumption and this PRD does
+      not supply it. The M0p concierge pilot is the existing mechanism for answering it.
+    blocks: []
+
+requirements:
+  # ---------------------------------------------------------------- FR-M0 ---
+  - id: REQ-M00
+    text: >-
+      A mobile capability the run could not reach is blocked with a stated reason, never
+      scored.
+    priority: P0
+    type: functional
+    prd_ref: "§7 FR-M0; extends hard invariant 11 / ADR 0027 to a second surface"
+    scenarios:
+      - id: SC-M00-a
+        level: unit
+        title: A mobile capability with no device degrades the phase
+        given: a testing batch containing one capability whose surface is mobile, and no mobile runtime
+        when: runTestingPhase completes
+        then: the phase status is degraded and the reason names the missing runtime
+        oracle: >-
+          result.status === 'degraded' AND result.reason.startsWith('mobile_unavailable:')
+        doubles: none — the phase under test with a stub runtime reporting launch failure
+        test_ref: "runner/src/phases/testing.test.ts::degrades the phase when a mobile capability is in the batch and no runtime exists to reach it"
+        status: green
+        tags: [invariant-11, severable]
+      - id: SC-M00-b
+        level: unit
+        title: Every mobile capability in that batch is restated as blocked
+        given: a batch of 3 mobile capabilities and 2 web capabilities, with a browser that rendered and no mobile runtime
+        when: runTestingPhase completes
+        then: all 3 mobile capabilities are blocked with the mobile_unavailable reason and the 2 web capabilities are untouched
+        oracle: >-
+          results.filter(r => r.surface === 'mobile').every(r => r.status === 'blocked'
+          && r.blocked_reason.startsWith('mobile_unavailable:')) === true
+          AND results.filter(r => r.surface === 'web').every(r => r.status !== 'blocked') === true
+        doubles: stub browser runtime reporting a successful render; stub mobile runtime reporting launch failure
+        test_ref: "runner/src/phases/testing.test.ts::blocks every mobile capability and leaves the web capabilities that did render untouched"
+        status: green
+        negative: true
+        tags: [invariant-11]
+      - id: SC-M00-c
+        level: unit
+        title: A batch with no mobile capability is completely unaffected
+        given: a batch of web and cli capabilities only, and no mobile runtime
+        when: runTestingPhase completes
+        then: the phase does not degrade and no capability is blocked for a mobile reason
+        oracle: >-
+          result.status !== 'degraded' AND results.every(r =>
+          (r.blocked_reason ?? '').includes('mobile_unavailable') === false) === true
+        doubles: none
+        test_ref: "runner/src/phases/testing.test.ts::leaves a batch with no mobile surface completely untouched"
+        status: green
+        tags: [regression-guard]
+      - id: SC-M00-d
+        level: unit
+        title: A runtime that started and then failed on one screen is a finding, not a degrade
+        given: a mobile runtime that launched successfully and then failed on a single screen
+        when: runTestingPhase completes
+        then: the phase does not degrade and no capability is blocked
+        oracle: >-
+          runtime.launchFailure() === undefined AND result.status !== 'degraded'
+        doubles: stub mobile runtime that reports a successful launch and a per-action error
+        test_ref:
+          - "runner/src/phases/testing.test.ts::does not degrade when a runtime reached a device — a failure on one screen is a finding, not a degrade"
+          - "runner/src/phases/testing.test.ts::carries the runtime’s own reason when one exists and never reached a device"
+        status: green
+        tags: [adr-0027-parity]
+      - id: SC-M00-e
+        level: unit
+        title: Every blocked mobile result carries the three fields a coverage gap is built from
+        given: a testing batch whose mobile capabilities were all blocked as unreachable
+        when: runTestingPhase completes
+        then: each blocked result states its confidence, a zero score, and a non-empty reason
+        oracle: >-
+          every dimension_result has confidence 'blocked' AND score === 0 AND a non-empty
+          blocked_reason containing 'mobile_unavailable'
+        doubles: none — the phase under test with a stub runtime reporting launch failure
+        test_ref: "runner/src/phases/testing.test.ts::states a reason on every blocked mobile result, which is what a coverage gap is built from"
+        status: green
+        tags: [invariant-6, adr-0031]
+      - id: SC-M00-f
+        level: contract
+        title: The mobile block survives a run that captured artifacts on another surface
+        given: >-
+          a run over a repo with a Vue frontend and an Android app, where the browser captured
+          screenshots and no mobile device was available
+        when: the handoff is assembled
+        then: the mobile capabilities are blocked, not admitted as inferred and not scored as tested
+        oracle: >-
+          no dimension_result for a mobile capability has confidence 'tested' or 'inferred';
+          all are status 'blocked'
+        doubles: >-
+          real attribution module (downgradeUnevidencedResults); the other surface's artifact
+          count is supplied as a scalar rather than by a real recorder
+        test_ref: "runner/src/phases/testing.test.ts::blocks the app even when another surface captured artifacts, which is what let this through before"
+        status: green
+        negative: true
+        tags: [the-live-defect, adr-0025]
+      - id: SC-M00-g
+        level: integration
+        title: A blocked mobile capability reaches the rendered report as a coverage gap
+        given: a completed run whose mobile capabilities were all blocked as unreachable
+        when: the report is rendered
+        then: the mobile capabilities appear as a coverage gap carrying the stated reason, and contribute nothing to the score
+        oracle: >-
+          report.coverage_gaps includes each blocked mobile capability_key with its
+          blocked_reason AND ProductScore denominator excludes them
+        doubles: real scoring engine, real renderer
+        test_ref:
+          - "backend/internal/reports/mobile_coverage_gap_test.go::TestBuildReport_BlockedMobileCapabilitiesRenderAsCoverageGaps"
+          - "backend/internal/reports/mobile_coverage_gap_test.go::TestBuildReport_BlockedMobileCapabilitiesContributeNothingToProductScore"
+        status: green
+        tags: [invariant-6, adr-0031]
+
+  # ---------------------------------------------------------------- FR-M1 ---
+  - id: REQ-M01
+    text: The runner detects a mobile project and its buildable targets from the repository.
+    priority: P0
+    type: functional
+    prd_ref: "§7 FR-M1"
+    scenarios:
+      - id: SC-M01-a
+        level: unit
+        title: Each supported stack is detected from a fixture repo
+        given: fixture repos for native Android, native iOS, React Native, Flutter, Expo, Capacitor and KMP
+        when: detectMobileProject runs on each
+        then: each returns its stack and at least one buildable target
+        oracle: >-
+          for every fixture: result.stack === expected.stack AND result.targets.length >= 1
+        doubles: none — real fixture trees on disk
+        test_ref: "runner/src/mobile/detect.test.ts::detectMobileProject — SC-M01-a: each supported stack is detected from a fixture repo"
+        status: green
+      - id: SC-M01-b
+        level: unit
+        title: A repo shipping both platforms reports both separately
+        given: a fixture repo containing both android/ and ios/
+        when: detectMobileProject runs
+        then: two targets are reported, one per platform
+        oracle: "result.targets.map(t => t.platform).sort() deep-equals ['android','ios']"
+        doubles: none
+        test_ref: "runner/src/mobile/detect.test.ts::detectMobileProject — SC-M01-b: a repo shipping both platforms reports both separately"
+        status: green
+      - id: SC-M01-c
+        level: unit
+        title: A repo with no mobile project returns none without error
+        given: the existing samples/target-web fixture
+        when: detectMobileProject runs
+        then: it returns none and throws nothing
+        oracle: "result.stack === 'none' AND no exception thrown"
+        doubles: none
+        test_ref: "runner/src/mobile/detect.test.ts::detectMobileProject — SC-M01-c: a repo with no mobile project returns none without error"
+        status: green
+        negative: true
+      - id: SC-M01-d
+        level: unit
+        title: Detection failure degrades to a stated reason rather than throwing
+        given: a repo whose build.gradle is unreadable
+        when: detectMobileProject runs
+        then: a degraded reason is returned and the phase is not failed
+        oracle: "result.degraded.reason is a non-empty string AND no exception propagates"
+        doubles: filesystem stub raising EACCES
+        test_ref: "runner/src/mobile/detect.test.ts::detectMobileProject — SC-M01-d: detection failure degrades to a stated reason"
+        status: green
+        negative: true
+
+  # ---------------------------------------------------------------- FR-M2 ---
+  - id: REQ-M02
+    text: The runner builds a debuggable artifact from the repository under test.
+    priority: P0
+    type: functional
+    prd_ref: "§7 FR-M2"
+    scenarios:
+      - id: SC-M02-a
+        level: contract
+        title: The build inherits only the allowlisted child environment
+        given: a runner process holding RUNNER_HMAC_SECRET in its own environment
+        when: the Gradle build is spawned for the app under test
+        then: the secret is absent from the build process environment
+        oracle: >-
+          buildChildEnv output has no key matching /^RUNNER_/ AND the spawned env is the
+          buildChildEnv result, not process.env
+        doubles: none — real buildChildEnv, spawn intercepted
+        test_ref:
+          - "runner/src/mobile/build.test.ts::buildMobileTarget — SC-M02-a: the build inherits only the allowlisted child environment"
+          - "runner/src/mobile/device.test.ts::toolchain environment — invariant 16 / ADR 0037 stays where it was"
+        status: green
+        negative: true
+        tags: [invariant-16, adr-0037]
+      - id: SC-M02-b
+        level: unit
+        title: A build failure becomes a scored finding, not a silent skip
+        given: a mobile project whose build command exits non-zero
+        when: the build step completes
+        then: a documentation/bring-up finding is emitted carrying the build output as evidence
+        oracle: >-
+          findings.some(f => f.dimension === 'D4' && f.evidence.length >= 1) === true
+          AND the capability is not silently omitted from the map
+        doubles: stub build runner returning a non-zero exit and stderr
+        test_ref:
+          - "runner/src/mobile/build.test.ts::buildMobileTarget — SC-M02-b: a build failure is a stated outcome, not a silent skip"
+          - "runner/src/mobile/session.test.ts::emits a D4 bring-up finding with the build output as evidence (SC-M02-b)"
+        status: green
+        negative: true
+      - id: SC-M02-c
+        level: unit
+        title: No customer signing material is requested, accepted, or stored
+        given: a repository that contains keystores, a .mobileprovision, a .p8 and a .p12
+        when: the repository is detected and its build is planned
+        then: no keystore, provisioning profile, certificate, or Apple/Play credential is read or persisted
+        oracle: >-
+          no path opened during detection matches SIGNING_MATERIAL
+          (/keystore|\.p8$|\.p12$|mobileprovision/), over a fixture that contains all four
+        doubles: filesystem read recorder over a real fixture tree
+        gap: >-
+          Asserted over detection only. The build step is not read-watched, and the "build config
+          type has no signing field" half of the original oracle holds by construction, unasserted.
+        test_ref: "runner/src/mobile/detect.test.ts::detectMobileProject — SC-M02-c: no customer signing material is requested, accepted, or stored"
+        status: green
+        negative: true
+        tags: [trust-boundary]
+
+  # ---------------------------------------------------------------- FR-M3 ---
+  - id: REQ-M03
+    text: An operator-supplied artifact is accepted as a secondary input, and labelled as such.
+    priority: P2
+    type: functional
+    prd_ref: "§7 FR-M3"
+    scenarios:
+      - id: SC-M03-a
+        level: unit
+        title: An AAB is converted to a universal APK before install
+        given: an operator-supplied .aab
+        when: the artifact is prepared for install
+        then: bundletool produces a universal APK and that APK is what is installed
+        oracle: "the installed path ends in .apk AND bundletool was invoked with the .aab"
+        doubles: stub bundletool
+        test_ref: "runner/src/mobile/artifact.test.ts::prepareArtifact — SC-M03-a: an AAB is converted to a universal APK before install"
+        status: green
+      - id: SC-M03-b
+        level: unit
+        title: A supplied binary is labelled as describing the file rather than the commit
+        given: an artifact prepared with origin 'supplied'
+        when: prepareArtifact returns
+        then: it carries a provenance note stating the binary was not built from the repository under test
+        oracle: >-
+          prepared.origin === 'supplied' AND prepared.provenanceNote === SUPPLIED_PROVENANCE
+          AND SUPPLIED_PROVENANCE !== BUILT_PROVENANCE
+        doubles: none
+        test_ref: "runner/src/mobile/artifact.test.ts::prepareArtifact — SC-M03-b: the report states the artifact was supplied"
+        status: green
+      - id: SC-M03-c
+        level: integration
+        title: An operator can actually supply an artifact, and the run says so
+        given: a run configured with an operator-supplied binary
+        when: the run completes
+        then: the build is skipped and the provenance note reaches the phase notes
+        oracle: >-
+          the supplied path reaches startMobileSession AND the provenance note appears in
+          testing_notes
+        doubles: none for the env and dispatcher halves; the phase's own startMobile seam for the bring-up
+        test_ref:
+          - "runner/src/phases/testing.test.ts::hands an operator-supplied artifact path to the mobile bring-up, and its provenance reaches the notes"
+          - "runner/src/phases/testing.test.ts::leaves the supplied path absent when the operator supplied nothing"
+          - "runner/src/config/env.test.ts::carries an operator-supplied artifact path through"
+          - "runner/src/config/env.test.ts::treats a blank value (%j) as no artifact at all"
+          - "backend/internal/dispatch/dispatch_test.go::TestExecRunExecutor_ForwardsAllowlistedRunnerEnvironment"
+        status: green
+        scope: >-
+          Green for the operator path only: RUNNER_MOBILE_ARTIFACT_PATH, forwarded by the
+          dispatcher allowlist, through loadEnvConfig and the pipeline into
+          startMobileSession. PRD §6 describes FR-M3's input as a customer-facing artifact
+          *upload*, and no upload endpoint, storage or retention exists — that half is
+          unbuilt and no scenario in this artifact represents it. This scenario's own
+          oracle asks only that a supplied path reach startMobileSession and that its
+          provenance reach testing_notes, which is what is now proven; it is not evidence
+          that FR-M3 is complete.
+        tags: [unreachable-feature]
+
+  # ---------------------------------------------------------------- FR-M4 ---
+  - id: REQ-M04
+    text: A device is booted per run and isolated from every other run on the host.
+    priority: P0
+    type: functional
+    prd_ref: "§7 FR-M4"
+    scenarios:
+      - id: SC-M04-a
+        level: unit
+        title: Android picks a free even console port, never defaulting to 5554
+        given: a host where console ports 5554 and 5556 are already occupied
+        when: the emulator port is selected
+        then: 5558 is selected and ANDROID_SERIAL is pinned to emulator-5558
+        oracle: "selected.port === 5558 AND env.ANDROID_SERIAL === 'emulator-5558'"
+        doubles: stub port prober reporting 5554/5555/5556/5557 in use
+        test_ref: "runner/src/mobile/device.test.ts::selectConsolePort — SC-M04-a: a free even console port, never 5554 by default"
+        status: green
+        tags: [concurrency]
+      - id: SC-M04-b
+        level: unit
+        title: iOS addresses only the session-created UDID
+        given: a host with three pre-existing simulators, one of them booted
+        when: the run creates and boots its simulator
+        then: every simctl invocation names the created UDID and none uses the booted alias
+        oracle: >-
+          every simctl argv contains the created UDID AND no argv contains 'booted'
+          AND no argv contains 'shutdown all' or 'erase all'
+        doubles: simctl invocation recorder
+        test_ref: "runner/src/mobile/device.test.ts::IosDeviceProvider — SC-M04-b: only the session-created UDID is ever addressed"
+        status: green
+        negative: true
+        tags: [does-not-disturb-the-host]
+      - id: SC-M04-c
+        level: unit
+        title: Boot readiness is polled, never slept for
+        given: a device that reports not-ready twice and then ready
+        when: the boot wait runs
+        then: it returns after the readiness poll succeeds
+        oracle: >-
+          the readiness command was invoked >= 3 times AND no fixed-duration sleep longer
+          than the poll interval occurs
+        doubles: stub device returning sys.boot_completed 0,0,1
+        test_ref: "runner/src/mobile/device.test.ts::AndroidDeviceProvider — SC-M04-c: boot readiness is polled, never slept for"
+        status: green
+      - id: SC-M04-d
+        level: unit
+        title: Teardown removes only what the run created
+        given: a run that created one simulator on a host holding three others
+        when: teardown runs
+        then: only the created UDID is shut down and deleted
+        oracle: "deleted UDIDs deep-equals [createdUdid]"
+        doubles: simctl invocation recorder
+        test_ref:
+          - "runner/src/mobile/device.test.ts::AndroidDeviceProvider — SC-M04-d/e: teardown removes only what the run created"
+          - "runner/src/mobile/device.test.ts::deletes exactly the created UDID, on a host holding other simulators"
+        status: green
+        negative: true
+      - id: SC-M04-e
+        level: unit
+        title: Teardown failure reports the leftover rather than broadening scope
+        given: a teardown whose delete call fails
+        when: the failure is handled
+        then: the leftover name and UDID are reported and no wider cleanup is attempted
+        oracle: >-
+          the reported message contains the created UDID AND no argv containing 'all' was issued
+        doubles: simctl stub failing on delete
+        test_ref:
+          - "runner/src/mobile/device.test.ts::reports the leftover emulator rather than broadening the cleanup"
+          - "runner/src/mobile/device.test.ts::reports the leftover name and UDID when delete fails, and stops there"
+        status: green
+        negative: true
+      - id: SC-M04-f
+        level: unit
+        title: No device available falls through to FR-M0, never to source-reading
+        given: a host where no emulator can boot
+        when: the mobile runtime is requested
+        then: launchFailure is set and no fallback path is taken
+        oracle: "runtime.launchFailure() is a non-empty string AND no capability is scored"
+        doubles: stub emulator launcher failing
+        test_ref:
+          - "runner/src/mobile/device.test.ts::DeviceBackedMobileRuntime — SC-M04-f: no device falls through to FR-M0, never to source-reading"
+          - "runner/src/mobile/session.test.ts::startMobileSession — SC-M04-f: every failure is stated, and none falls back to source-reading"
+        status: green
+        negative: true
+        tags: [invariant-11]
+
+  # ---------------------------------------------------------------- FR-M5 ---
+  - id: REQ-M05
+    text: The app is installed, launched to an interactive screen, and driven on-device.
+    priority: P0
+    type: functional
+    prd_ref: "§7 FR-M5"
+    scenarios:
+      - id: SC-M05-a
+        level: unit
+        title: A splash-only or dev-shell launch is not counted as a launch
+        given: an app whose accessibility tree after launch contains only the splash view
+        when: launch readiness is evaluated
+        then: launch is reported as not reached
+        oracle: "launchReached === false"
+        doubles: stub accessibility tree source
+        test_ref: "runner/src/mobile/driver.test.ts::evaluateLaunch — SC-M05-a: a splash-only or dev-shell launch is not a launch"
+        status: green
+        negative: true
+      - id: SC-M05-b
+        level: unit
+        title: The device tool is not a shell
+        given: a model-supplied action argument containing "; rm -rf /"
+        when: the action is issued
+        then: it is passed as a single argv element and never interpreted by sh
+        oracle: >-
+          spawn was called with an argv array whose element equals the raw string, and
+          shell option is false/absent
+        doubles: spawn recorder
+        test_ref:
+          - "runner/src/mobile/driver.test.ts::AndroidDeviceDriver — SC-M05-b: the device tool is not a shell"
+          - "runner/src/mobile/driver.test.ts::writes typed text as a JSON scalar so no quoting rule can turn it into a command"
+        status: green
+        negative: true
+        tags: [cli-capture-parity]
+      - id: SC-M05-c
+        level: unit
+        title: An in-app error dialog is a result, not a tool failure
+        given: an action that produces an application error dialog
+        when: the action completes
+        then: the tool returns the captured state rather than throwing
+        oracle: "no exception thrown AND the returned capture contains the dialog text"
+        doubles: stub device returning an error dialog tree
+        test_ref: "runner/src/mobile/driver.test.ts::AndroidDeviceDriver — SC-M05-c: an in-app error is a result, not a tool failure"
+        status: green
+
+  # ---------------------------------------------------------------- FR-M6 ---
+  - id: REQ-M06
+    text: What the device did is recorded by the runner, not narrated by the model.
+    priority: P0
+    type: functional
+    prd_ref: "§7 FR-M6; extends invariant 10 / ADR 0026"
+    scenarios:
+      - id: SC-M06-a
+        level: unit
+        title: Every capture returns a citable evidence_id
+        given: a screenshot, a UI hierarchy inspect, and a device log captured during one action
+        when: each is recorded
+        then: each returns an evidence_id that resolves in the recorder, under a kind that has a producer
+        oracle: >-
+          every capture.evidence_id resolves in recorder.all() AND every kind is in
+          ['screenshot','test_output','api_response']
+        doubles: real EvidenceRecorder
+        gap: >-
+          A 'log' kind has no producer yet (#212), so a device log is stored as 'test_output'.
+          No tool captures a crash trace.
+        test_ref: "runner/src/tools/device-capture.test.ts::createDeviceTools — SC-M06-a: every capture returns a citable evidence_id"
+        status: green
+      - id: SC-M06-b
+        level: unit
+        title: The action behind an artifact is recorded as structure, not prose
+        given: a tap on a named element followed by a screenshot
+        when: the artifact is stored
+        then: the stored call carries the action and target as fields, not as a sentence
+        oracle: "captured.call.path is the structured action descriptor, set by the tool and not by the model"
+        doubles: real recorder
+        test_ref: "runner/src/tools/device-capture.test.ts::createDeviceTools — SC-M06-b: the action is recorded as structure, not prose"
+        status: green
+        tags: [adr-0026]
+      - id: SC-M06-c
+        level: contract
+        title: A device log containing a secret is redacted before write
+        given: a logcat excerpt containing an injected tenant token
+        when: the excerpt is recorded
+        then: the stored artifact does not contain the token
+        oracle: "stored.body.includes(token) === false"
+        doubles: real redact module, real recorder
+        test_ref: "runner/src/tools/device-capture.test.ts::createDeviceTools — SC-M06-c: a device log carrying a secret is redacted before write"
+        status: green
+        negative: true
+        tags: [RM6, high-risk]
+      - id: SC-M06-d
+        level: unit
+        title: An oversized capture is truncated with a stated ceiling, not dropped
+        given: a device log and a screenshot larger than the artifact ceiling
+        when: each is recorded
+        then: a truncated artifact is stored carrying an explicit truncation notice
+        oracle: >-
+          truncateDeviceLog output is within DEVICE_LOG_ARTIFACT_LIMIT plus the notice, ends with
+          the log's own tail, and contains 'ceiling reached'; an oversized screenshot is still stored
+        doubles: real recorder
+        gap: >-
+          Screen recording is not a capture this platform makes. The ceiling rule is asserted on
+          the two captures that exist.
+        test_ref: "runner/src/tools/device-capture.test.ts::truncateDeviceLog — SC-M06-d: oversized is truncated with a stated ceiling, never dropped"
+        status: green
+        tags: ["#238-lesson"]
+
+  # ---------------------------------------------------------------- FR-M7 ---
+  - id: REQ-M07
+    text: Recall enumerates the mobile surface as a sixth mechanical discovery source.
+    priority: P1
+    type: functional
+    prd_ref: "§7 FR-M7"
+    scenarios:
+      - id: SC-M07-a
+        level: unit
+        title: Android launchable components and nav destinations are enumerated
+        given: a fixture with an AndroidManifest.xml and a Compose NavHost
+        when: the mobile_nav source runs
+        then: every launchable component and nav destination appears as an EnumeratedItem
+        oracle: "enumerated identifiers is a superset of the fixture's known ground-truth set"
+        doubles: none — real fixture
+        test_ref: "runner/src/phases/recall/mobile-nav.test.ts::enumerateMobileNav — SC-M07-a: launchable components and nav destinations are enumerated"
+        status: green
+      - id: SC-M07-b
+        level: unit
+        title: A failing mobile source degrades like every other source
+        given: a repo whose manifest is malformed
+        when: runRecallPhase runs
+        then: a DegradedSource is recorded and the phase still returns a valid result
+        oracle: >-
+          result.degraded_sources.some(d => d.source.startsWith('mobile')) === true
+          AND result is schema-valid
+        doubles: none
+        test_ref: "runner/src/phases/recall/mobile-nav.test.ts::enumerateMobileNav — SC-M07-b: a failing mobile source degrades like every other source"
+        status: green
+        negative: true
+      - id: SC-M07-c
+        level: integration
+        title: Enumerated mobile items participate in mapped/misses
+        given: a mobile fixture run twice — with no capability map, and with one naming a screen
+        when: runRecallPhase runs
+        then: an unmapped destination is a named miss, and a mapped one is not
+        oracle: >-
+          result.enumerated === result.mapped + result.misses.length AND misses names
+          'mobile:screen:home' with no map AND result.mapped >= 1 with a map that names it
+        doubles: real match module
+        gap: The stated two-of-four split is not this fixture; the counts asserted are the identity above.
+        test_ref: "runner/src/phases/recall/mobile-nav.test.ts::runRecallPhase — SC-M07-c: enumerated mobile items participate in mapped/misses"
+        status: green
+        tags: [nfr-15]
+
+  # ---------------------------------------------------------------- FR-M8 ---
+  - id: REQ-M08
+    text: Mobile capability identity is specified, not re-decided per run.
+    priority: P1
+    type: functional
+    prd_ref: "§7 FR-M8; §4; ADR 0032, ADR 0033"
+    scenarios:
+      - id: SC-M08-a
+        level: contract
+        title: The comprehension prompt states the mobile identity rule
+        given: the system prompt and task prompt this phase assembles and sends
+        when: a comprehension run starts
+        then: >-
+          both rules reach the session — an app screen and its web equivalent are two
+          capabilities, and a destination on Android and the same destination on iOS are
+          two capabilities
+        oracle: >-
+          the prompt text captured off the run() call states both rules explicitly, each
+          with the reason that makes it more than bookkeeping
+        doubles: none — the real phase, with the session start intercepted
+        test_ref:
+          - "runner/src/phases/comprehension.test.ts::states that an app screen and its web equivalent are two capabilities"
+          - "runner/src/phases/comprehension.test.ts::states that a destination on Android and the same destination on iOS are two capabilities"
+          - "runner/src/phases/comprehension.test.ts::states the unit of a mobile capability, so the count is not the app-has-one-Activity count"
+        status: green
+        supersedes: >-
+          PRD §7 FR-M8 AC1's second clause said the Android and iOS builds of one feature
+          are ONE capability. ADR 0041 is accepted and decides the opposite, with a
+          reason — a run can reach one platform and not the other, so merging them lets
+          an Android pass carry an iOS claim — and docs/CONVENTIONS.md carries it as hard
+          invariant 18. The prompt has followed the ADR since it was accepted; this
+          scenario now does too. Recorded rather than silently rewritten because the
+          divergence survived precisely by sitting red: an unverified scenario asserts
+          nothing, so nothing in the suite could have reported that the artifact and the
+          accepted decision had come apart.
+      - id: SC-M08-b
+        level: integration
+        title: Enumeration spread is measured split by surface
+        given: N>=5 repeat comprehension runs over one mobile fixture
+        when: capability counts are computed
+        then: the count is reported per surface, and the mobile spread is <=5
+        oracle: "max(mobileCounts) - min(mobileCounts) <= 5, with per-surface counts reported"
+        doubles: recorded fixtures, no live model call
+        status: red
+        gap: >-
+          Half of the oracle now exists. "The count is reported per surface" is measured for
+          every fixture family by scoring.EnumerationSpreadBySurface and published in
+          docs/m0-gates.md's enumeration-spread table, which already shows the rule this
+          scenario asserts holding elsewhere — target-web's api count is bimodal at 2/15/2/15/14
+          while its web count moves by two. What is missing is only the mobile input. There is no
+          mobile fixture repository — samples/ holds target-api, target-cli and target-web — and
+          runner/fixtures/comprehension holds api, cli and web, so there is nothing mobile to
+          repeat over. The repeat-capture shape is not the missing piece either:
+          runner/fixtures/pipeline/example-math-action-rule already holds captures of one repository
+          and is what this would be modelled on. A mobile target and N>=5 live captures of it are
+          the remaining work, and both need live model runs against a repository that has to be
+          built first. Blocked on that corpus, not on test code.
+        tags: [nfr-9, nfr-m1, split-by-surface]
+
+  # -------------------------------------------------------------- NFR-M3 ---
+  - id: REQ-M09
+    text: >-
+      A mobile run that reaches its time ceiling finishes measuring and reports the overrun;
+      it never blocks capabilities and scores a fraction.
+    priority: P0
+    type: non-functional
+    prd_ref: "§9 NFR-M3"
+    scenarios:
+      - id: SC-M09-a
+        level: integration
+        title: Reaching the ceiling reports an overrun rather than truncating coverage
+        given: a mobile run whose build and boot exceed the stated wall-clock ceiling
+        when: the run completes
+        then: every capability is still measured and the report states the overrun
+        oracle: >-
+          no capability has status 'blocked' with a budget or timeout reason
+          AND report.overrun is set with the measured excess
+        doubles: clock stub for the clock; the phase's own startMobile seam for the plumbing
+        test_ref:
+          - "runner/src/mobile/session.test.ts::hands over the device tools anyway when the bring-up passes its ceiling"
+          - "runner/src/mobile/session.test.ts::says the ceiling was passed in the notes, with the measured excess"
+          - "runner/src/mobile/session.test.ts::measures each bring-up stage against the stated ceiling"
+          - "runner/src/mobile/bringup-clock.test.ts::reports the excess when the ceiling is passed, and never stops anything"
+          - "runner/src/mobile/bringup-clock.test.ts::states a default ceiling derived from ADR 0042 rather than leaving it unset"
+          - "runner/src/mobile/bringup-clock.test.ts::still charges a stage that threw"
+          - "runner/src/phases/testing.test.ts::reports the bring-up overrun and blocks nothing when the ceiling is passed"
+          - "runner/src/phases/testing.test.ts::leaves the testing timebox intact after a bring-up that ran past its ceiling"
+          - "runner/src/pipeline.test.ts::carries the mobile bring-up overrun onto the hand-off, and blocks nothing for it"
+          - "runner/src/pipeline.test.ts::says nothing about bring-up on a run with no mobile surface"
+        status: green
+        scope: >-
+          `mobile/bringup-clock.ts` states the ceiling (15 minutes, derived in its module
+          comment from ADR 0042's measured 8m57s build, 96.9s boot, 40s install, 12s launch)
+          and measures build, boot, install and launch against it; `startMobileSession`
+          times each stage and attaches the report; the testing phase carries it as
+          `mobile_bringup` and the pipeline folds every batch's into the hand-off. The
+          clock has no `'stop'` and no `exhausted`: it cannot express "and therefore the
+          capability is blocked", which is how the oracle's first clause is held rather
+          than merely tested.
+
+          Two claims in this scenario's former gap note were wrong and are corrected here
+          rather than deleted. (1) The testing phase's timebox does NOT charge bring-up
+          against the model's clock — `drainWithTimeout` opens its own deadline when the
+          drain begins, after `startMobileSession` has returned, so a slow emulator never
+          produced the `blocked (timebox)` outcome the note attributed to it. The last
+          test_ref locks that property rather than fixing it. (2) "Gated on OQ-M1" no longer
+          holds: ADR 0042 measured /dev/kvm open on a dedicated DigitalOcean droplet and
+          withdrew the dependency on the ADR 0039 EphemeralVmSandbox host that OQ-M1 is
+          worded against, and ADR 0045 made that host per-run. The open-questions table
+          still carries OQ-M1 in its original wording, which is a separate staleness this
+          change does not touch.
+
+          Where the overrun stops. The structured number reaches the runner's hand-off as
+          `mobile_bringup` and no further: `runs.Service`'s resultsPayload does not decode
+          it, so the control plane neither persists nor renders it. The prose sentence
+          does travel further — it is a testing note, and `testing_notes` is persisted onto
+          the run record — but whether a customer-facing report renders that note is not
+          established by this change and no scenario in this artifact asserts it. Giving
+          the number a Go reader is separable work and needs a product call about where a
+          reader would see it; it is not done here rather than quietly assumed.
+
+          Also not covered: no live run has yet crossed this ceiling, so the number itself
+          rests on ADR 0042's two build samples of one repository — which is why the
+          ceiling is advisory and why being wrong about it costs a notice rather than a
+          capability. NFR-M3 also asks for the ceiling to be measured across repositories
+          before it can be called a budget; SC-M08-b's fixture work is where that starts.
+        negative: true
+        tags: [standing-rule]

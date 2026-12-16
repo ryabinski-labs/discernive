@@ -1,0 +1,719 @@
+{
+  "run_id": "fixture-replay",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "replay",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "A small order-management API serving as a fixture target. It exposes an API for managing orders, line items, and customers, alongside generating a daily revenue report. It uses in-memory storage and requires a static API key for authentication on most routes.",
+    "detected_stack": {
+      "languages": [
+        "go"
+      ],
+      "frameworks": [
+        "net/http"
+      ],
+      "auth_mechanism": "unknown",
+      "payment_provider": "none",
+      "third_party_deps": []
+    },
+    "capabilities": [
+      {
+        "capability_key": "api:health:check-status",
+        "name": "Health check",
+        "surface": "api",
+        "entry_points": [
+          "GET /healthz",
+          "internal/api/server.go:62"
+        ],
+        "criticality": "low",
+        "intended_behavior": "Liveness probe that returns a static OK status. It does not require API key authentication.",
+        "acceptance_criteria": [
+          "Returns 200 OK with 'ok' status.",
+          "Does not require X-API-Key header."
+        ],
+        "doc_references": [
+          "openapi.yaml",
+          "README.md"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:orders:list-orders",
+        "name": "List orders",
+        "surface": "api",
+        "entry_points": [
+          "GET /v1/orders",
+          "internal/api/server.go:42",
+          "internal/api/orders.go:39"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Returns a paginated list of orders, oldest first, using 1-indexed pagination.",
+        "acceptance_criteria": [
+          "Returns a list of orders.",
+          "Accepts 'page' and 'page_size' query parameters.",
+          "Pagination is 1-indexed.",
+          "Returns pagination metadata (page, page_size, total_count, total_pages)."
+        ],
+        "doc_references": [
+          "openapi.yaml",
+          "README.md"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:orders:create-order",
+        "name": "Create an order",
+        "surface": "api",
+        "entry_points": [
+          "POST /v1/orders",
+          "internal/api/server.go:43",
+          "internal/api/orders.go:89"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Creates a new order for a customer. Intended to be idempotent if 'Idempotency-Key' header is supplied.",
+        "acceptance_criteria": [
+          "Requires 'customer_id' and 'total_cents' in request body.",
+          "Returns 201 Created and the new order on success.",
+          "Resending with the same Idempotency-Key should return the same order without duplication."
+        ],
+        "doc_references": [
+          "openapi.yaml",
+          "README.md"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:orders:get-order",
+        "name": "Get an order",
+        "surface": "api",
+        "entry_points": [
+          "GET /v1/orders/{id}",
+          "internal/api/server.go:44",
+          "internal/api/orders.go:127"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Retrieves the details of a specific order by ID.",
+        "acceptance_criteria": [
+          "Returns 200 OK and the order if it exists.",
+          "Returns 404 Not Found if the order does not exist."
+        ],
+        "doc_references": [
+          "openapi.yaml"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:orders:update-order-status",
+        "name": "Update order status",
+        "surface": "api",
+        "entry_points": [
+          "PATCH /v1/orders/{id}",
+          "internal/api/server.go:45",
+          "internal/api/orders.go:145"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Updates the status of an existing order to 'pending', 'fulfilled', or 'cancelled'.",
+        "acceptance_criteria": [
+          "Requires 'status' in request body.",
+          "Status must be pending, fulfilled, or cancelled.",
+          "Returns 200 OK with the updated order."
+        ],
+        "doc_references": [
+          "openapi.yaml"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:orders:cancel-order",
+        "name": "Cancel an order",
+        "surface": "api",
+        "entry_points": [
+          "DELETE /v1/orders/{id}",
+          "internal/api/server.go:46",
+          "internal/api/orders.go:176"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Soft deletes an order by changing its status to cancelled. The order and items remain retrievable.",
+        "acceptance_criteria": [
+          "Changes the order status to 'cancelled'.",
+          "Returns 200 OK with the updated order.",
+          "Does not hard-delete the order record."
+        ],
+        "doc_references": [
+          "openapi.yaml"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:orders:list-order-items",
+        "name": "List order items",
+        "surface": "api",
+        "entry_points": [
+          "GET /v1/orders/{id}/items",
+          "internal/api/server.go:47",
+          "internal/api/orders.go:191"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Lists all line items associated with a given order ID.",
+        "acceptance_criteria": [
+          "Returns 200 OK with a list of items if the order exists.",
+          "Returns 404 Not Found if the order does not exist."
+        ],
+        "doc_references": [
+          "openapi.yaml"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:orders:add-order-item",
+        "name": "Add order item",
+        "surface": "api",
+        "entry_points": [
+          "POST /v1/orders/{id}/items",
+          "internal/api/server.go:48",
+          "internal/api/orders.go:217"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Adds a new line item to an existing order.",
+        "acceptance_criteria": [
+          "Requires 'sku', 'quantity' (> 0), and 'price_cents'.",
+          "Returns 201 Created and the new item on success.",
+          "Returns 404 if the order does not exist."
+        ],
+        "doc_references": [
+          "openapi.yaml"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:customers:list-customers",
+        "name": "List customers",
+        "surface": "api",
+        "entry_points": [
+          "GET /v1/customers",
+          "internal/api/server.go:50",
+          "internal/api/customers.go:10"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Returns a list of all customers.",
+        "acceptance_criteria": [
+          "Returns 200 OK with an array of customers."
+        ],
+        "doc_references": [
+          "openapi.yaml"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:customers:create-customer",
+        "name": "Create a customer",
+        "surface": "api",
+        "entry_points": [
+          "POST /v1/customers",
+          "internal/api/server.go:51",
+          "internal/api/customers.go:21"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Creates a new customer record.",
+        "acceptance_criteria": [
+          "Requires 'name' and 'email' in the request body.",
+          "Returns 201 Created and the customer on success.",
+          "Returns validation errors in a consistent envelope shape: {'error': {'code': '...', 'message': '...'}}."
+        ],
+        "doc_references": [
+          "openapi.yaml",
+          "README.md"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:customers:get-customer",
+        "name": "Get a customer",
+        "surface": "api",
+        "entry_points": [
+          "GET /v1/customers/{id}",
+          "internal/api/server.go:52",
+          "internal/api/customers.go:59"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Retrieves the details of a specific customer by ID.",
+        "acceptance_criteria": [
+          "Returns 200 OK and the customer if it exists.",
+          "Returns 404 Not Found if the customer does not exist."
+        ],
+        "doc_references": [
+          "openapi.yaml"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:customers:delete-customer",
+        "name": "Delete a customer",
+        "surface": "api",
+        "entry_points": [
+          "DELETE /v1/customers/{id}",
+          "internal/api/server.go:55",
+          "internal/api/customers.go:77"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Hard-deletes a customer by ID. This operation is fully implemented and reachable but intentionally undocumented in OpenAPI.",
+        "acceptance_criteria": [
+          "Removes the customer record from the data store.",
+          "Returns 204 No Content on success.",
+          "Returns 404 Not Found if the customer does not exist."
+        ],
+        "doc_references": [
+          "README.md"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:reports:get-daily-report",
+        "name": "Daily report",
+        "surface": "api",
+        "entry_points": [
+          "GET /v1/reports/daily",
+          "internal/api/server.go:57",
+          "internal/api/reports.go:19"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Generates a daily order report for a given date, containing total order count and revenue.",
+        "acceptance_criteria": [
+          "Requires a 'date' query parameter in ISO-8601 format (YYYY-MM-DD).",
+          "Returns 400 Bad Request if the date is invalid, missing, or malformed.",
+          "Returns 200 OK with date, order_count, and revenue_cents."
+        ],
+        "doc_references": [
+          "openapi.yaml",
+          "README.md"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      }
+    ]
+  },
+  "comprehension_notes": [],
+  "target_env_status": "ready",
+  "dimension_results": [
+    {
+      "capability_key": "api:health:check-status",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Health check liveness probe works correctly and returns 200 OK without requiring authentication. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:health:check-status",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Non-GET methods correctly return 405 Method Not Allowed. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:list-orders",
+      "dimension": "functional",
+      "score": 2,
+      "confidence": "inferred",
+      "rationale": "Pagination functionality is fundamentally flawed; offset calculation skips the entire first page of results. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:list-orders",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Handles extreme values like very large page sizes without crashing. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:create-order",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully creates an order when valid parameters are passed and returns 201 Created. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:create-order",
+      "dimension": "reliability",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Idempotency key completely ignored on duplicate requests, which creates multiple duplicate orders instead of returning the original order. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:orders:get-order",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully retrieves an existing order by ID. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:get-order",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Correctly returns 404 Not Found when a non-existent order ID is requested. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:update-order-status",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Order status is updated correctly and returns 200 OK. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:update-order-status",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Returns appropriate 400 Bad Request error when an invalid status string is provided. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:cancel-order",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully marks an order as cancelled (soft delete). Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:cancel-order",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Subsequent calls or unknown order calls safely fail with 404. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:list-order-items",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully returns a list of line items for a given order. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:list-order-items",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Handles missing order IDs gracefully with a 404 response. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:add-order-item",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully adds an order item with valid quantity and price. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:orders:add-order-item",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Correctly prevents negative or zero quantities with a 400 Bad Request validation error. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:list-customers",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully returns list of customers. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:customers:list-customers",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "List endpoint runs reliably under typical loads. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:customers:create-customer",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully creates new customers with valid payloads. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:customers:create-customer",
+      "dimension": "reliability",
+      "score": 3,
+      "confidence": "inferred",
+      "rationale": "Validation error for 'name' bypasses the standard error handler and breaks the expected envelope consistency. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    },
+    {
+      "capability_key": "api:customers:get-customer",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully retrieves existing customer. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:customers:get-customer",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Invalid customer IDs correctly result in 404 Not Found. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:customers:delete-customer",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Undocumented hard-delete capability functions properly and returns 204 No Content. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:customers:delete-customer",
+      "dimension": "reliability",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Non-existent customers return standard 404 errors. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:reports:get-daily-report",
+      "dimension": "functional",
+      "score": 5,
+      "confidence": "inferred",
+      "rationale": "Successfully generates a daily order report if a valid date is provided. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 1
+    },
+    {
+      "capability_key": "api:reports:get-daily-report",
+      "dimension": "reliability",
+      "score": 1,
+      "confidence": "inferred",
+      "rationale": "Invalid dates trigger a server panic and 500 error instead of a graceful 400 Bad Request validation response. Admitted as inferred: this run captured no artifact, so no part of this result was directly observed.",
+      "scenarios_run": 2
+    }
+  ],
+  "findings": [
+    {
+      "capability_key": "api:orders:list-orders",
+      "dimension": "functional",
+      "finding_type": "pagination-off-by-one",
+      "severity": "high",
+      "title": "Pagination is off-by-one skipping the first page of results",
+      "user_impact": "Users cannot see the first page of their orders and the last page will be empty, preventing them from viewing their oldest orders.",
+      "location": {
+        "kind": "file",
+        "value": "internal/api/orders.go",
+        "line": 60
+      },
+      "expected_behavior": "Page 1 should return the first page of orders, using an offset of (page-1)*pageSize.",
+      "observed_behavior": "Page 1 skips the first pageSize orders and returns the second page, because the offset calculation is offset := page * pageSize.",
+      "reproduction_steps": [
+        "Send a GET request to /v1/orders?page=1&page_size=1 with a valid X-API-Key.",
+        "Observe that the first order returned is ord_2 instead of ord_1, skipping the first actual result."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "a3b50fa4d4c246d70c4d30358631b97c",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Change the offset calculation to (page - 1) * pageSize to correctly calculate the offset for 1-indexed pagination.",
+        "location": "internal/api/orders.go",
+        "target_behavior": "Pagination offset respects 1-indexing correctly, ensuring the first page correctly returns the very first entries."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:orders:create-order",
+      "dimension": "reliability",
+      "finding_type": "ignored-idempotency-key",
+      "severity": "high",
+      "title": "Idempotency-Key header is ignored, creating duplicate orders",
+      "user_impact": "If a client retries a request (e.g. due to a network timeout) with the same Idempotency-Key, they will be billed multiple times and duplicate orders will be created.",
+      "location": {
+        "kind": "file",
+        "value": "internal/api/orders.go",
+        "line": 89
+      },
+      "expected_behavior": "Resending the request with the same Idempotency-Key should return the originally created order without duplication.",
+      "observed_behavior": "The Idempotency-Key header is not checked, and a new order is created each time.",
+      "reproduction_steps": [
+        "Send a POST request to /v1/orders with an Idempotency-Key header and a valid payload.",
+        "Send the exact same POST request again with the same Idempotency-Key.",
+        "Observe that a new, different order is created instead of returning the first order."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "051de5e1b8c14480b2c735e6ba0eced6",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Read the Idempotency-Key header, check if an order with that key was already created, and if so, return the existing order.",
+        "location": "internal/api/orders.go",
+        "target_behavior": "Duplicate requests with the same Idempotency-Key safely return the originally created order without side effects."
+      },
+      "effort_estimate": "M",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:customers:create-customer",
+      "dimension": "reliability",
+      "finding_type": "inconsistent-error-envelope",
+      "severity": "medium",
+      "title": "Inconsistent error envelope for name validation",
+      "user_impact": "Clients parsing the error response will crash or fail to display the error correctly because it returns a flat string instead of an object.",
+      "location": {
+        "kind": "file",
+        "value": "internal/api/customers.go",
+        "line": 37
+      },
+      "expected_behavior": "Validation errors should return in the consistent envelope shape: {'error': {'code': '...', 'message': '...'}}.",
+      "observed_behavior": "If the name is missing, it returns `{\"error\": \"name is required\"}` instead of the structured error object.",
+      "reproduction_steps": [
+        "Send a POST request to /v1/customers with an empty 'name' field in the JSON body.",
+        "Observe that the response body is `{\"error\":\"name is required\"}` instead of the standard structured error envelope."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "a903c0043c4745dfa353a47a15d19bb2",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Use `writeError(w, http.StatusBadRequest, \"invalid_input\", \"name is required\")` instead of `writeJSON(...)` for name validation.",
+        "location": "internal/api/customers.go",
+        "target_behavior": "All validation errors use the consistent `{'error': {'code': '...', 'message': '...'}}` JSON shape."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    },
+    {
+      "capability_key": "api:reports:get-daily-report",
+      "dimension": "reliability",
+      "finding_type": "unhandled-panic-on-invalid-date",
+      "severity": "high",
+      "title": "Malformed or missing date parameter causes a 500 Internal Server Error",
+      "user_impact": "Clients providing an invalid date format or omitting the date parameter receive a 500 error instead of a 400 Bad Request.",
+      "location": {
+        "kind": "file",
+        "value": "internal/api/reports.go",
+        "line": 31
+      },
+      "expected_behavior": "Missing or invalid date parameters should be validated and return a 400 Bad Request error.",
+      "observed_behavior": "The handler splits the string by '-' without validating its length, causing an out-of-bounds panic that is caught by middleware, returning a 500 Internal Server Error.",
+      "reproduction_steps": [
+        "Send a GET request to /v1/reports/daily?date=invalid.",
+        "Observe that the server returns a 500 Internal Server Error."
+      ],
+      "evidence": [
+        {
+          "kind": "api_response",
+          "ref": "bd33e23b856098ebad9c3c7e03bfce62",
+          "captured": false
+        }
+      ],
+      "recommendation": {
+        "summary": "Use `time.Parse(\"2006-01-02\", dateStr)` to validate the date format and return a 400 Bad Request if it fails.",
+        "location": "internal/api/reports.go",
+        "target_behavior": "Malformed dates are rejected gracefully with a 400 Bad Request without panicking."
+      },
+      "effort_estimate": "S",
+      "source": "reproduced",
+      "confidence": "tested"
+    }
+  ],
+  "unconfirmed_observations": [],
+  "dropped": [],
+  "testing_notes": [
+    "The assessment phase (D3-D7) did not run: replay_mode: this fixture carries no recorded assessment session, so D3-D7 were not assessed.",
+    "4 of 4 cited evidence reference(s) name nothing this run captured, and are marked not captured.",
+    "26 dimension result(s) across 13 capability/capabilities claimed direct observation, but this run captured no artifact of any kind. They are admitted as inferred (0.6 weight) and their capabilities report as Partial, not Tested."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 100,
+    "threshold_usd": 100,
+    "spent_usd": 1.0363478,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 100,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 13,
+    "capabilities_selected": 13,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-01-01T00:00:00.000Z",
+  "elapsed_ms": 0
+}

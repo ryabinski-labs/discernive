@@ -1,0 +1,269 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: discernive-api
+  namespace: default
+---
+# The ephemeral sandbox is brought up on demand: enqueueing a run creates the
+# DigitalOcean node pool and scales discernive-runner to 1, and the idle reaper
+# scales it back to 0 and deletes the pool. The scale-up half needs the API to
+# write one field of one Deployment.
+#
+# `resourceNames` pins that to discernive-runner specifically. Without it the
+# Role would let the control plane resize every workload in the namespace —
+# including its own Deployment, and including dnscove-api and the other
+# tenants sharing this cluster — which is a much larger blast radius than
+# "start the run worker" needs. `deployments` (no subresource) carries `get`
+# only, because a scale PATCH does not require write access to the parent
+# object and granting it would allow editing the runner's image or command.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: discernive-api-runner-scaler
+  namespace: default
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["discernive-runner"]
+    verbs: ["get"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames: ["discernive-runner"]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: discernive-api-runner-scaler
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: discernive-api
+    namespace: default
+roleRef:
+  kind: Role
+  name: discernive-api-runner-scaler
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discernive-api
+  namespace: default
+  labels:
+    app.kubernetes.io/name: discernive-api
+    app.kubernetes.io/part-of: discernive
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discernive-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: discernive-api
+        app.kubernetes.io/part-of: discernive
+    spec:
+      serviceAccountName: discernive-api
+      # The API scales discernive-runner to 1 when a run is enqueued and back
+      # to 0 when the queue drains (internal/sandbox), which it can only do
+      # with a mounted token. This was false, and the RBAC below is the
+      # narrowest grant that makes it work: the scale subresource of one named
+      # Deployment, in one namespace, and nothing else — no pod access, no
+      # secret access, no read of any other workload.
+      automountServiceAccountToken: true
+      # Both replicas landed on the same node after a cluster-optimizer scale
+      # down (2026-08-27), which quietly turned the PodDisruptionBudget below
+      # into a guard over a redundancy the scheduler had already given up:
+      # minAvailable: 1 is satisfied by two pods on one node right up until
+      # that node is the thing that goes. Spread them when the pool allows it.
+      # ScheduleAnyway rather than DoNotSchedule, because the optimizer shrinks
+      # this pool as a matter of course, and a replica that refuses to
+      # co-locate during a squeeze is a replica that sits Pending — which costs
+      # the availability the constraint was added to protect.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: discernive-api
+      # Same RuntimeDefault baseline as runner.yml. This pod does not run
+      # repository code, so the exposure is smaller — but it is the internet-
+      # facing one, and an unconfined syscall surface here is not cheaper to
+      # leave open than it was there.
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: discernive-ecr-pull-secret
+      containers:
+        - name: api
+          image: ${API_IMAGE}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: APP_ENV
+              value: production
+            - name: PORT
+              value: "8080"
+            - name: AWS_REGION
+              value: us-east-1
+            - name: TABLE_NAME
+              value: ${TABLE_NAME}
+            # The bucket captured evidence artifacts are stored in and served
+            # from. Substituted from terraform's evidence_bucket_name output
+            # by the deploy workflow. Unset, the API refuses to store
+            # evidence rather than pretending to — see
+            # backend/cmd/api/main.go's wireRuns.
+            - name: EVIDENCE_BUCKET_NAME
+              value: ${EVIDENCE_BUCKET_NAME}
+            - name: APP_BASE_URL
+              value: https://app.discernive.com
+            - name: CORS_ALLOWED_ORIGINS
+              value: https://app.discernive.com
+            # Passkeys are opt-in per deployment and production is the
+            # deployment whose users have them; without both of these the API
+            # logs "passkey sign-in disabled" and every /auth/webauthn/*
+            # endpoint answers not_configured, which the sign-in page then
+            # honours by leaving the button off (GET /auth/webauthn/status).
+            # The RP ID is the effective domain with no scheme or port, and
+            # the origin is the *frontend* origin a ceremony starts from —
+            # never the API's. A browser checks both, and it fails the
+            # ceremony client-side with nothing in this API's logs to explain
+            # it. Changing either invalidates every passkey already
+            # registered under it, so they live here as release configuration
+            # rather than in a secret.
+            - name: WEBAUTHN_RP_ID
+              value: discernive.com
+            - name: WEBAUTHN_RP_ORIGINS
+              value: https://app.discernive.com
+            - name: MAIL_MODE
+              value: smtp
+            - name: SMTP_HOST
+              value: email-smtp.us-east-1.amazonaws.com
+            - name: SMTP_PORT
+              value: "587"
+            - name: SMTP_FROM
+              value: Discernive <noreply@discernive.com>
+            # Sent as the X-SES-CONFIGURATION-SET header on every magic link,
+            # so SES publishes bounce/complaint/delivery events for them. The
+            # set requires TLS: a recipient server that cannot do STARTTLS
+            # gets no magic link at all. See infra/PROD-CONFIG.md.
+            - name: SES_CONFIGURATION_SET
+              value: discernive-production-transactional
+            - name: SECRETS_KEY_PROVIDER
+              value: local
+            # The second address is not a person. It is the mailbox the runner
+            # can read (runner/src/env/mailbox.ts — AgentDraft is the only
+            # MailboxReader there is), so it is the only address at which a
+            # magic-link run can complete a login: a link sent anywhere else is
+            # delivered somewhere the runner cannot poll, and the run waits out
+            # its mail timeout with nothing naming why.
+            - name: AUTH_ALLOWED_EMAILS
+              value: "operator@example.com,agt_example+tenant@inbox.agentdraft.io"
+            # Allowing that address to sign in is what makes this deployment a
+            # target of itself, and the tenant is single: the session a run
+            # holds is a full member of the real tenant that owns every other
+            # project, and every write below is an ordinary capability of the
+            # product it is testing. Naming the address here withholds all of
+            # them — starting and cancelling runs, creating projects, changing
+            # any project's configuration (credentials, base URL, production
+            # authorization), and editing capability maps — while leaving every
+            # read open, because a run that cannot read its target measures
+            # nothing. See internal/routes/agent_session.go. Only cmd/api
+            # serves those routes, so only this manifest sets it.
+            - name: AUTH_AGENT_EMAILS
+              value: agt_example+tenant@inbox.agentdraft.io
+            - name: PRODUCTION_TARGET_TESTING_ENABLED
+              value: "true"
+            - name: PRODUCTION_TARGET_ALLOW_PUBLIC_HOSTS
+              value: "true"
+            - name: PRODUCTION_REPOSITORY_ALLOWED_URLS
+              value: https://github.com/example-org/example-math
+          envFrom:
+            - secretRef:
+                name: discernive-api-runtime
+          # Readiness checks the dependency the process cannot serve without
+          # (DynamoDB); liveness stays dependency-free, because restarting a
+          # replica does not repair a database it cannot reach.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: discernive-api
+  namespace: default
+spec:
+  selector:
+    app.kubernetes.io/name: discernive-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: discernive-api
+  namespace: default
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discernive-api
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: discernive-api
+  namespace: default
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod-dnscove-discernive
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.discernive.com
+      secretName: discernive-api-tls
+  rules:
+    - host: api.discernive.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: discernive-api
+                port:
+                  name: http

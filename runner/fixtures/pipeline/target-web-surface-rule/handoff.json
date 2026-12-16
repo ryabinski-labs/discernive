@@ -1,0 +1,1323 @@
+{
+  "run_id": "fixture-replay",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "replay",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "Notewell is a small Vue and Go notes application used as a reproducibility harness fixture. It allows users to sign up, log in, reset passwords, edit their profiles, and create, search, paginate, edit, or delete notes.",
+    "detected_stack": {
+      "languages": [
+        "Go",
+        "JavaScript"
+      ],
+      "frameworks": [
+        "Vue",
+        "Vue Router",
+        "Pinia",
+        "Vite",
+        "net/http"
+      ],
+      "auth_mechanism": "password",
+      "payment_provider": "none",
+      "third_party_deps": []
+    },
+    "capabilities": [
+      {
+        "capability_key": "api:health:check-health",
+        "name": "Health check",
+        "description": "Health check probe.",
+        "surface": "api",
+        "entry_points": [
+          "GET /healthz"
+        ],
+        "user_roles": [],
+        "criticality": "low",
+        "intended_behavior": "Returns HTTP 200 OK and a status ok JSON payload to indicate the server is running.",
+        "acceptance_criteria": [
+          "GET /healthz returns 200 OK",
+          "Response body contains JSON with status ok"
+        ],
+        "doc_references": [
+          "internal/web/server.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:auth:sign-up",
+        "name": "Sign up",
+        "description": "Creates a new user account.",
+        "surface": "api",
+        "entry_points": [
+          "POST /api/auth/signup"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Creates a new user account with the provided email, name, and password, then sets a session cookie.",
+        "acceptance_criteria": [
+          "POST /api/auth/signup with valid details creates an account",
+          "Returns 201 Created and user details",
+          "Sets a valid twsid session cookie",
+          "Fails if email already exists or inputs are invalid"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:auth:log-in",
+        "name": "Log in",
+        "description": "Authenticates a user.",
+        "surface": "api",
+        "entry_points": [
+          "POST /api/auth/login"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Authenticates an existing user and sets a session cookie.",
+        "acceptance_criteria": [
+          "POST /api/auth/login with valid credentials authenticates the user",
+          "Sets a valid twsid session cookie",
+          "Returns 200 OK with user details",
+          "Rejects invalid credentials"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:auth:log-out",
+        "name": "Log out",
+        "description": "Ends a session.",
+        "surface": "api",
+        "entry_points": [
+          "POST /api/auth/logout"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Invalidates the current session and clears the session cookie.",
+        "acceptance_criteria": [
+          "POST /api/auth/logout clears the session cookie in the client",
+          "Session token should be invalidated on the server"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:auth:request-password-reset",
+        "name": "Request password reset",
+        "description": "Initiates a password reset flow.",
+        "surface": "api",
+        "entry_points": [
+          "POST /api/auth/password-reset/request"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Generates a password reset token and sends a reset email to the user if the account exists. Always returns success to prevent email enumeration.",
+        "acceptance_criteria": [
+          "POST /api/auth/password-reset/request initiates the reset process",
+          "Adds a reset email to the dev outbox if email exists",
+          "Always returns 200 OK to prevent leaking account existence"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:auth:reset-password",
+        "name": "Reset password",
+        "description": "Applies a reset token to update a password.",
+        "surface": "api",
+        "entry_points": [
+          "POST /api/auth/password-reset/confirm"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Consumes a valid password reset token and updates the user's password. Token should be single-use.",
+        "acceptance_criteria": [
+          "POST /api/auth/password-reset/confirm updates the password for a valid token",
+          "Token is invalidated after successful use",
+          "Rejects invalid or already-used tokens"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:dev:list-emails",
+        "name": "List dev outbox emails",
+        "description": "Developer utility to view sent emails.",
+        "surface": "api",
+        "entry_points": [
+          "GET /api/dev/outbox"
+        ],
+        "user_roles": [],
+        "criticality": "low",
+        "intended_behavior": "Returns a list of all sent emails captured by the dev outbox, newest first.",
+        "acceptance_criteria": [
+          "GET /api/dev/outbox returns a list of sent emails",
+          "Emails include recipient, subject, and body"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:profile:view-profile",
+        "name": "View profile",
+        "description": "Retrieves the authenticated user's profile.",
+        "surface": "api",
+        "entry_points": [
+          "GET /api/profile"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Returns the authenticated user's profile information.",
+        "acceptance_criteria": [
+          "GET /api/profile returns the authenticated user's details",
+          "Requires authentication"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:profile:update-profile",
+        "name": "Update profile",
+        "description": "Updates profile details.",
+        "surface": "api",
+        "entry_points": [
+          "PUT /api/profile"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Updates the authenticated user's profile details such as name and bio.",
+        "acceptance_criteria": [
+          "PUT /api/profile updates name and bio",
+          "Returns the updated profile details",
+          "Requires authentication"
+        ],
+        "doc_references": [
+          "internal/web/auth.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:notes:list-notes",
+        "name": "List notes",
+        "description": "Retrieves a paginated list of notes.",
+        "surface": "api",
+        "entry_points": [
+          "GET /api/notes"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Returns a paginated list of notes owned by the authenticated user, ordered oldest first.",
+        "acceptance_criteria": [
+          "GET /api/notes returns a paginated list of the user's notes",
+          "Includes pagination metadata",
+          "Requires authentication"
+        ],
+        "doc_references": [
+          "internal/web/notes.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:notes:create-note",
+        "name": "Create note",
+        "description": "Creates a new note.",
+        "surface": "api",
+        "entry_points": [
+          "POST /api/notes"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Creates a new note for the authenticated user with the provided title and body.",
+        "acceptance_criteria": [
+          "POST /api/notes creates a new note",
+          "Returns 201 Created with the new note",
+          "Requires authentication"
+        ],
+        "doc_references": [
+          "internal/web/notes.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:notes:search-notes",
+        "name": "Search notes",
+        "description": "Searches notes by query string.",
+        "surface": "api",
+        "entry_points": [
+          "GET /api/notes/search"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Searches the authenticated user's notes for a query string in title or body, case-insensitive.",
+        "acceptance_criteria": [
+          "GET /api/notes/search returns notes matching the query q",
+          "Matches case-insensitively in title and body",
+          "Requires authentication"
+        ],
+        "doc_references": [
+          "internal/web/notes.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:notes:view-note",
+        "name": "View note",
+        "description": "Retrieves a single note.",
+        "surface": "api",
+        "entry_points": [
+          "GET /api/notes/{id}"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Returns a specific note if it belongs to the authenticated user.",
+        "acceptance_criteria": [
+          "GET /api/notes/{id} returns the requested note",
+          "Requires authentication",
+          "Returns 404 Not Found if the note doesn't exist or isn't owned by the user"
+        ],
+        "doc_references": [
+          "internal/web/notes.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:notes:update-note",
+        "name": "Update note",
+        "description": "Updates an existing note.",
+        "surface": "api",
+        "entry_points": [
+          "PUT /api/notes/{id}"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Updates the title and body of an existing note owned by the authenticated user.",
+        "acceptance_criteria": [
+          "PUT /api/notes/{id} updates the note's title and body",
+          "Returns the updated note",
+          "Requires authentication"
+        ],
+        "doc_references": [
+          "internal/web/notes.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "api:notes:delete-note",
+        "name": "Delete note",
+        "description": "Deletes a single note.",
+        "surface": "api",
+        "entry_points": [
+          "DELETE /api/notes/{id}"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Deletes a specific note owned by the authenticated user.",
+        "acceptance_criteria": [
+          "DELETE /api/notes/{id} removes the note",
+          "Returns 204 No Content on success",
+          "Requires authentication"
+        ],
+        "doc_references": [
+          "internal/web/notes.go"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:auth:sign-up",
+        "name": "Sign up",
+        "description": "Web interface to sign up.",
+        "surface": "web",
+        "entry_points": [
+          "/signup"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Provides a form for users to create a new account, submitting to the API and redirecting to the notes list on success.",
+        "acceptance_criteria": [
+          "Renders a signup form with name, email, and password fields",
+          "Submits to POST /api/auth/signup",
+          "Redirects to /notes upon successful signup"
+        ],
+        "doc_references": [
+          "frontend/src/pages/SignupPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:auth:log-in",
+        "name": "Log in",
+        "description": "Web interface to log in.",
+        "surface": "web",
+        "entry_points": [
+          "/login"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Provides a login form to authenticate existing users and establish a session.",
+        "acceptance_criteria": [
+          "Renders a login form with email and password fields",
+          "Submits to POST /api/auth/login",
+          "Redirects to /notes upon successful login"
+        ],
+        "doc_references": [
+          "frontend/src/pages/LoginPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:auth:log-out",
+        "name": "Log out",
+        "description": "Web interface to log out.",
+        "surface": "web",
+        "entry_points": [
+          "frontend/src/components/AppShell.vue"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Allows authenticated users to sign out of their account via the main application navigation.",
+        "acceptance_criteria": [
+          "Provides a Log out button in the AppShell for authenticated users",
+          "Calls POST /api/auth/logout",
+          "Clears local auth state and redirects to /login"
+        ],
+        "doc_references": [
+          "frontend/src/components/AppShell.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:auth:request-password-reset",
+        "name": "Request password reset",
+        "description": "Web interface to request a password reset.",
+        "surface": "web",
+        "entry_points": [
+          "/forgot-password"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Allows users to request a password reset email.",
+        "acceptance_criteria": [
+          "Renders a form to enter an email address",
+          "Submits to POST /api/auth/password-reset/request"
+        ],
+        "doc_references": [
+          "frontend/src/pages/ForgotPasswordPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:auth:reset-password",
+        "name": "Reset password",
+        "description": "Web interface to complete a password reset.",
+        "surface": "web",
+        "entry_points": [
+          "/reset-password"
+        ],
+        "user_roles": [
+          "guest"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Provides a form to set a new password using a token from the URL query string.",
+        "acceptance_criteria": [
+          "Reads reset token from URL query token",
+          "Renders form to set a new password",
+          "Submits token and new password to POST /api/auth/password-reset/confirm"
+        ],
+        "doc_references": [
+          "frontend/src/pages/ResetPasswordPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:profile:view-profile",
+        "name": "View profile",
+        "description": "Web interface to view the user profile.",
+        "surface": "web",
+        "entry_points": [
+          "/profile"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Displays a form populated with the user's current profile information.",
+        "acceptance_criteria": [
+          "Renders profile form populated with the user's details",
+          "Displays non-editable email address field"
+        ],
+        "doc_references": [
+          "frontend/src/pages/ProfilePage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:profile:update-profile",
+        "name": "Update profile",
+        "description": "Web interface to update profile details.",
+        "surface": "web",
+        "entry_points": [
+          "/profile"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Allows users to update their profile name and bio.",
+        "acceptance_criteria": [
+          "Submits updated name and bio to PUT /api/profile",
+          "Displays success or error message upon submission"
+        ],
+        "doc_references": [
+          "frontend/src/pages/ProfilePage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:notes:list-notes",
+        "name": "List notes",
+        "description": "Web interface displaying a list of notes.",
+        "surface": "web",
+        "entry_points": [
+          "/notes"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Displays a paginated list of the user's notes with links to view/edit them.",
+        "acceptance_criteria": [
+          "Fetches and renders a page of notes from GET /api/notes",
+          "Displays pagination controls if there are multiple pages"
+        ],
+        "doc_references": [
+          "frontend/src/pages/NotesListPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:notes:search-notes",
+        "name": "Search notes",
+        "description": "Web interface to search notes.",
+        "surface": "web",
+        "entry_points": [
+          "/notes"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "Provides a search bar to filter notes by a query string.",
+        "acceptance_criteria": [
+          "Submits search query to GET /api/notes/search",
+          "Renders the matching notes instead of the paginated list"
+        ],
+        "doc_references": [
+          "frontend/src/pages/NotesListPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:notes:create-note",
+        "name": "Create note",
+        "description": "Web interface to create a new note.",
+        "surface": "web",
+        "entry_points": [
+          "/notes/new"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Provides an empty editor to author and save a new note.",
+        "acceptance_criteria": [
+          "Renders a form with empty title and body fields",
+          "Submits new note details to POST /api/notes",
+          "Redirects to the new note's detail view upon success"
+        ],
+        "doc_references": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:notes:view-note",
+        "name": "View note",
+        "description": "Web interface to view a specific note.",
+        "surface": "web",
+        "entry_points": [
+          "/notes/:id"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Loads and displays an existing note's contents into the editor form.",
+        "acceptance_criteria": [
+          "Fetches note details from GET /api/notes/{id}",
+          "Populates the title and body fields with the fetched note"
+        ],
+        "doc_references": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:notes:update-note",
+        "name": "Update note",
+        "description": "Web interface to update a specific note.",
+        "surface": "web",
+        "entry_points": [
+          "/notes/:id"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Allows saving edits made to an existing note.",
+        "acceptance_criteria": [
+          "Submits updated title and body to PUT /api/notes/{id}",
+          "Redirects to the notes list view on success"
+        ],
+        "doc_references": [
+          "frontend/src/pages/NoteEditorPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+        "capability_key": "web:notes:delete-note",
+        "name": "Delete note",
+        "description": "Web interface to delete a note.",
+        "surface": "web",
+        "entry_points": [
+          "/notes"
+        ],
+        "user_roles": [
+          "user"
+        ],
+        "criticality": "high",
+        "intended_behavior": "Allows users to delete a note from the notes list view.",
+        "acceptance_criteria": [
+          "Provides a Delete button for each note in the list view",
+          "Calls DELETE /api/notes/{id} when clicked",
+          "Refreshes the notes list or search results upon success"
+        ],
+        "doc_references": [
+          "frontend/src/pages/NotesListPage.vue"
+        ],
+        "dependencies": [],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-01-01T00:00:00.000Z"
+      }
+    ]
+  },
+  "comprehension_notes": [],
+  "target_env_status": "provisioning_failed",
+  "dimension_results": [
+    {
+      "capability_key": "api:health:check-health",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:health:check-health",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:sign-up",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:sign-up",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:log-in",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:log-in",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:log-out",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:log-out",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:request-password-reset",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:request-password-reset",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:reset-password",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:auth:reset-password",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:dev:list-emails",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:dev:list-emails",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:view-profile",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:view-profile",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:update-profile",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:profile:update-profile",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:view-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:view-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:update-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:update-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:delete-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:notes:delete-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:sign-up",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:sign-up",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:log-in",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:log-in",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:log-out",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:log-out",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:request-password-reset",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:request-password-reset",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:reset-password",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:auth:reset-password",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:profile:view-profile",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:profile:view-profile",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:profile:update-profile",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:profile:update-profile",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:list-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:list-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:search-notes",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:search-notes",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:create-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:create-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:view-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:view-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:update-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:update-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    }
+  ],
+  "findings": [],
+  "unconfirmed_observations": [],
+  "dropped": [],
+  "testing_notes": [
+    "Target environment could not be provisioned (invalid_configuration: No environment provider was configured for this run.); every capability is blocked.",
+    "The testing phase exercised 0 of 28 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run.",
+    "The assessment phase (D3-D7) did not run: replay_mode: this fixture carries no recorded assessment session, so D3-D7 were not assessed."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 100,
+    "threshold_usd": 100,
+    "spent_usd": 0.4614568,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [
+    {
+      "phase": "provisioning",
+      "reason": "invalid_configuration: No environment provider was configured for this run."
+    },
+    {
+      "phase": "testing",
+      "reason": "The testing phase exercised 0 of 28 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run."
+    }
+  ],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 100,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 28,
+    "capabilities_selected": 28,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-01-01T00:00:00.000Z",
+  "elapsed_ms": 0
+}

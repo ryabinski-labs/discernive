@@ -1,0 +1,84 @@
+{
+  "_comment": "ui-subfloor-evidence: fixtures for CapabilityMapPage.vue's blocked-vs-excluded screenshot. `project` answers GET /projects/{id}, `map` answers GET /projects/{id}/capabilities, `runs` answers GET /projects/{id}/runs, and `report` answers GET /runs/{run_id}/report (only the capabilities[]/coverage_gaps[] shape the page actually reads). Served via src/router/routes/_fixture-subfloor.ts, a dev-only route stripped from production builds.",
+  "project": {
+    "project_id": "fixture-project-1",
+    "name": "Acme Checkout"
+  },
+  "map": {
+    "capabilities": [
+      {
+        "id": "cap-blocked-1",
+        "capability_key": "api:/checkout:refund",
+        "name": "Issue a refund",
+        "description": "Refunds a completed order back to the original payment method.",
+        "surface": "api",
+        "entry_points": ["POST /v1/checkout/refund"],
+        "criticality": "high",
+        "intended_behavior": "A refund request for a completed order returns the funds and marks the order refunded.",
+        "acceptance_criteria": ["Refund reaches the original payment method", "Order status becomes refunded"],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-01T12:00:00.000Z",
+        "removed": false,
+        "excluded_from_scoring": false
+      },
+      {
+        "id": "cap-removed-1",
+        "capability_key": "cli:export:legacy",
+        "name": "Legacy export command",
+        "description": "Exports project data in the deprecated v1 CSV format.",
+        "surface": "cli",
+        "entry_points": ["testctl export --legacy"],
+        "criticality": "low",
+        "intended_behavior": "Running the legacy export command writes a v1-format CSV file.",
+        "acceptance_criteria": ["CSV file is written with the v1 column layout"],
+        "provenance": "user_removed",
+        "provenance_actor": "operator@example.com",
+        "provenance_at": "2026-08-05T09:30:00.000Z",
+        "exclusion_reason": "Superseded by export v2 — no customer still depends on the v1 format.",
+        "removed": true,
+        "excluded_from_scoring": true
+      },
+      {
+        "id": "cap-pass-1",
+        "capability_key": "web:/login:sign-in",
+        "name": "Sign in with email and password",
+        "description": "A returning user signs in with valid credentials.",
+        "surface": "web",
+        "entry_points": ["/login"],
+        "criticality": "critical",
+        "intended_behavior": "Valid credentials sign the user in and land them on the dashboard.",
+        "acceptance_criteria": ["Valid credentials reach the dashboard"],
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-01T12:00:00.000Z",
+        "removed": false,
+        "excluded_from_scoring": false
+      }
+    ],
+    "edit_counts": { "added": 0, "edited": 0, "removed": 1 }
+  },
+  "runs": [{ "run_id": "fixture-run-1", "status": "completed" }],
+  "report": {
+    "capabilities": [
+      { "capability_key": "api:/checkout:refund", "status": "blocked" },
+      { "capability_key": "web:/login:sign-in", "status": "tested" }
+    ],
+    "coverage_gaps": [
+      {
+        "capability_key": "api:/checkout:refund",
+        "name": "Issue a refund",
+        "criticality": "high",
+        "status": "blocked",
+        "reason": "Sandbox payment provider credentials were not provisioned for this run."
+      },
+      {
+        "capability_key": "cli:export:legacy",
+        "name": "Legacy export command",
+        "criticality": "low",
+        "status": "excluded",
+        "reason": "Superseded by export v2 — no customer still depends on the v1 format."
+      }
+    ]
+  }
+}

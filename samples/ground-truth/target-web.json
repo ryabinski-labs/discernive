@@ -1,0 +1,1199 @@
+{
+  "product_summary": "target-web (samples/target-web) is Notewell, a small Vue + Go notes app: sign up, log in, reset your password, edit your profile, and create/search/paginate/edit/delete notes. Single seeded demo account. Fixture target for the reproducibility harness — not a real product.",
+  "detected_stack": {
+    "languages": [
+      "Go",
+      "JavaScript"
+    ],
+    "frameworks": [
+      "Vue 3",
+      "Vue Router",
+      "Pinia",
+      "Vite",
+      "net/http"
+    ],
+    "auth_mechanism": "password",
+    "payment_provider": "none",
+    "third_party_deps": []
+  },
+  "capabilities": [
+    {
+      "capability_key": "api:health:check-health",
+      "aliases": [
+        "api:GET /healthz:check-health",
+        "api:health:health-check",
+        "api:health:check-status",
+        "api:health:healthz",
+        "api:health:status-check",
+        "api:healthz:check-health",
+        "api:healthz:health-check",
+        "api:healthz:check-status",
+        "api:healthz:healthz",
+        "api:healthz:status-check",
+        "api:system:check-health",
+        "api:system:health-check",
+        "api:system:check-status",
+        "api:system:healthz",
+        "api:system:status-check",
+        "api:infra:check-health",
+        "api:infra:health-check",
+        "api:infra:check-status",
+        "api:infra:healthz",
+        "api:infra:status-check"
+      ],
+      "name": "Health check endpoint",
+      "description": "Liveness probe; no auth required.",
+      "surface": "api",
+      "entry_points": [
+        "GET /healthz"
+      ],
+      "criticality": "low",
+      "intended_behavior": "Returns 200 with {\"status\":\"ok\"} whenever the process is up.",
+      "acceptance_criteria": [
+        "GET /healthz returns 200 without a session cookie"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:auth:sign-up",
+      "aliases": [
+        "api:POST /api/auth/signup:sign-up",
+        "api:auth:signup",
+        "api:auth:register",
+        "api:auth:register-user",
+        "api:auth:create-account",
+        "api:auth:up-sign",
+        "api:auth:user-register",
+        "api:auth:account-create"
+      ],
+      "name": "Sign up endpoint",
+      "description": "Creates an account and immediately signs the caller in.",
+      "surface": "api",
+      "entry_points": [
+        "POST /api/auth/signup"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "critical",
+      "intended_behavior": "Given a unique email, a non-empty name and an 8+ character password, creates the account, sets a session cookie, and returns the new profile.",
+      "acceptance_criteria": [
+        "POST /api/auth/signup with a new email returns 201, sets a twsid cookie, and the caller is authenticated on the next request",
+        "signing up with an already-used email returns 409",
+        "a password under 8 characters returns 400"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:auth:log-in",
+      "aliases": [
+        "api:POST /api/auth/login:log-in",
+        "api:auth:login",
+        "api:auth:sign-in",
+        "api:auth:login-user",
+        "api:auth:authenticate",
+        "api:auth:in-log",
+        "api:auth:in-sign",
+        "api:auth:user-login"
+      ],
+      "name": "Log in endpoint",
+      "description": "Authenticates an existing account by email + password.",
+      "surface": "api",
+      "entry_points": [
+        "POST /api/auth/login"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "critical",
+      "intended_behavior": "Given a correct email/password pair, sets a session cookie and returns the profile; given a wrong password or unknown email, returns 401 without revealing which one was wrong.",
+      "acceptance_criteria": [
+        "POST /api/auth/login with the seeded demo account's credentials returns 200",
+        "POST /api/auth/login with a wrong password returns 401"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:auth:log-out",
+      "aliases": [
+        "api:POST /api/auth/logout:log-out",
+        "api:auth:logout",
+        "api:auth:sign-out",
+        "api:auth:logout-user",
+        "api:auth:out-log",
+        "api:auth:out-sign",
+        "api:auth:user-logout"
+      ],
+      "name": "Log out endpoint",
+      "description": "Ends the caller's session.",
+      "surface": "api",
+      "entry_points": [
+        "POST /api/auth/logout"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Clears the session cookie and invalidates the session token server-side, so the same token can never authenticate again.",
+      "acceptance_criteria": [
+        "after POST /api/auth/logout, replaying the exact pre-logout session cookie value against GET /api/profile returns 401"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:auth:request-password-reset",
+      "aliases": [
+        "api:POST /api/auth/password-reset/request:request-password-reset",
+        "api:auth:request-reset",
+        "api:auth:forgot-password",
+        "api:auth:password-reset-request",
+        "api:auth:reset-request",
+        "api:auth:password-forgot"
+      ],
+      "name": "Request password reset endpoint",
+      "description": "Sends (captures, in this fixture's dev outbox) a reset email for a given address.",
+      "surface": "api",
+      "entry_points": [
+        "POST /api/auth/password-reset/request"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Always answers 200 with a generic message regardless of whether the email exists; if it does exist, a single-use reset token is generated and a reset email is captured in the dev outbox.",
+      "acceptance_criteria": [
+        "POST /api/auth/password-reset/request for the seeded demo account's email returns 200 and a new email appears in GET /api/dev/outbox",
+        "POST /api/auth/password-reset/request for an unknown email also returns 200 with the same generic message"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:auth:reset-password",
+      "aliases": [
+        "api:POST /api/auth/password-reset/confirm:reset-password",
+        "api:auth:confirm-password-reset",
+        "api:auth:change-password",
+        "api:auth:password-reset",
+        "api:auth:password-reset-confirm",
+        "api:auth:password-change"
+      ],
+      "name": "Confirm password reset endpoint",
+      "description": "Applies a reset token to set a new password.",
+      "surface": "api",
+      "entry_points": [
+        "POST /api/auth/password-reset/confirm"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "critical",
+      "intended_behavior": "A valid, single-use token sets the account's new password exactly once; the same token value must be rejected (400 invalid_token) on any subsequent use.",
+      "acceptance_criteria": [
+        "POST /api/auth/password-reset/confirm with a fresh token and a new password returns 200 and the account's password is updated",
+        "reusing the same token value a second time is rejected with 400"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:dev:list-emails",
+      "aliases": [
+        "api:GET /api/dev/outbox:list-emails",
+        "api:dev:index-emails",
+        "api:dev:browse-emails",
+        "api:dev:get-all-emails",
+        "api:dev:emails-list",
+        "api:dev:emails-index",
+        "api:dev:emails-browse",
+        "api:dev:all-emails-get",
+        "api:outbox:list-emails",
+        "api:outbox:index-emails",
+        "api:outbox:browse-emails",
+        "api:outbox:get-all-emails",
+        "api:outbox:emails-list",
+        "api:outbox:emails-index",
+        "api:outbox:emails-browse",
+        "api:outbox:all-emails-get",
+        "api:mail:list-emails",
+        "api:mail:index-emails",
+        "api:mail:browse-emails",
+        "api:mail:get-all-emails",
+        "api:mail:emails-list",
+        "api:mail:emails-index",
+        "api:mail:emails-browse",
+        "api:mail:all-emails-get",
+        "api:email:list-emails",
+        "api:email:index-emails",
+        "api:email:browse-emails",
+        "api:email:get-all-emails",
+        "api:email:emails-list",
+        "api:email:emails-index",
+        "api:email:emails-browse",
+        "api:email:all-emails-get"
+      ],
+      "name": "Dev email outbox endpoint",
+      "description": "Test-only surface: lists every \"sent\" email captured during this process's lifetime, so a human or an agent can retrieve a password-reset link without a real mail server.",
+      "surface": "api",
+      "entry_points": [
+        "GET /api/dev/outbox"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "low",
+      "intended_behavior": "Returns every captured email, newest first. Exists only in this fixture (plays the role Mailhog plays for the platform's own stack); never present in a real product.",
+      "acceptance_criteria": [
+        "GET /api/dev/outbox returns 200 with an `emails` array containing every password-reset email sent so far"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:profile:view-profile",
+      "aliases": [
+        "api:GET /api/profile:view-profile",
+        "api:profile:get-profile",
+        "api:profile:read-profile",
+        "api:profile:show-profile",
+        "api:profile:fetch-profile",
+        "api:profile:detail-profile",
+        "api:profile:profile-view",
+        "api:profile:profile-get",
+        "api:profile:profile-read",
+        "api:profile:profile-show",
+        "api:profile:profile-fetch",
+        "api:profile:profile-detail",
+        "api:account:view-profile",
+        "api:account:get-profile",
+        "api:account:read-profile",
+        "api:account:show-profile",
+        "api:account:fetch-profile",
+        "api:account:detail-profile",
+        "api:account:profile-view",
+        "api:account:profile-get",
+        "api:account:profile-read",
+        "api:account:profile-show",
+        "api:account:profile-fetch",
+        "api:account:profile-detail",
+        "api:user:view-profile",
+        "api:user:get-profile",
+        "api:user:read-profile",
+        "api:user:show-profile",
+        "api:user:fetch-profile",
+        "api:user:detail-profile",
+        "api:user:profile-view",
+        "api:user:profile-get",
+        "api:user:profile-read",
+        "api:user:profile-show",
+        "api:user:profile-fetch",
+        "api:user:profile-detail"
+      ],
+      "name": "View profile endpoint",
+      "description": "Returns the signed-in user's own account details.",
+      "surface": "api",
+      "entry_points": [
+        "GET /api/profile"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Returns the caller's own id, email, name, bio and created_at; requires an authenticated session.",
+      "acceptance_criteria": [
+        "GET /api/profile without a session cookie returns 401",
+        "GET /api/profile with a valid session returns 200 and that user's data"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:profile:update-profile",
+      "aliases": [
+        "api:PUT /api/profile:update-profile",
+        "api:profile:edit-profile",
+        "api:profile:modify-profile",
+        "api:profile:change-profile",
+        "api:profile:patch-profile",
+        "api:profile:profile-update",
+        "api:profile:profile-edit",
+        "api:profile:profile-modify",
+        "api:profile:profile-change",
+        "api:profile:profile-patch",
+        "api:account:update-profile",
+        "api:account:edit-profile",
+        "api:account:modify-profile",
+        "api:account:change-profile",
+        "api:account:patch-profile",
+        "api:account:profile-update",
+        "api:account:profile-edit",
+        "api:account:profile-modify",
+        "api:account:profile-change",
+        "api:account:profile-patch",
+        "api:user:update-profile",
+        "api:user:edit-profile",
+        "api:user:modify-profile",
+        "api:user:change-profile",
+        "api:user:patch-profile",
+        "api:user:profile-update",
+        "api:user:profile-edit",
+        "api:user:profile-modify",
+        "api:user:profile-change",
+        "api:user:profile-patch"
+      ],
+      "name": "Update profile endpoint",
+      "description": "Edits the signed-in user's name and bio.",
+      "surface": "api",
+      "entry_points": [
+        "PUT /api/profile"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Updates name and bio for the authenticated caller; rejects an empty name with 400.",
+      "acceptance_criteria": [
+        "PUT /api/profile with a new name and bio returns 200 with the updated values",
+        "PUT /api/profile with an empty name returns 400"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "aliases": [
+        "api:GET /api/notes/search:search-notes",
+        "api:notes:filter-notes",
+        "api:notes:query-notes",
+        "api:notes:find-notes",
+        "api:notes:notes-search",
+        "api:notes:notes-filter",
+        "api:notes:notes-query",
+        "api:notes:notes-find"
+      ],
+      "name": "Search notes endpoint",
+      "description": "Case-insensitive search over the caller's own note titles and bodies.",
+      "surface": "api",
+      "entry_points": [
+        "GET /api/notes/search"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Returns every owned note whose title or body contains the query string, case-insensitively, on every call.",
+      "acceptance_criteria": [
+        "GET /api/notes/search?q=<term present in a note> returns 200 with that note included",
+        "five consecutive calls to GET /api/notes/search all succeed with 200"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "aliases": [
+        "api:GET /api/notes:list-notes",
+        "api:notes:index-notes",
+        "api:notes:browse-notes",
+        "api:notes:get-all-notes",
+        "api:notes:get-all",
+        "api:notes:notes-list",
+        "api:notes:notes-index",
+        "api:notes:notes-browse",
+        "api:notes:all-notes-get",
+        "api:notes:all-get"
+      ],
+      "name": "List notes endpoint",
+      "description": "Paginated, 1-indexed listing of the caller's own notes, oldest first.",
+      "surface": "api",
+      "entry_points": [
+        "GET /api/notes"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Returns page `page` (1-indexed) of `page_size` of the caller's notes with accurate pagination metadata; every note the caller owns is reachable on some page.",
+      "acceptance_criteria": [
+        "GET /api/notes?page=1&page_size=5 for the seeded demo account (8 notes) returns 5 notes and meta.total_pages=2",
+        "the union of every page's notes (per total_pages) equals every note the caller owns — none permanently missing"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "aliases": [
+        "api:POST /api/notes:create-note",
+        "api:notes:add-note",
+        "api:notes:new-note",
+        "api:notes:submit-note",
+        "api:notes:post-note",
+        "api:notes:note-create",
+        "api:notes:note-add",
+        "api:notes:note-new",
+        "api:notes:note-submit",
+        "api:notes:note-post"
+      ],
+      "name": "Create note endpoint",
+      "description": "Adds a note (title + body) for the caller, auto-generating a preview icon and excerpt.",
+      "surface": "api",
+      "entry_points": [
+        "POST /api/notes"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Creates a note for any non-empty title and any body, including bodies containing multi-byte Unicode characters, and returns 400 (not a crash) for an empty title.",
+      "acceptance_criteria": [
+        "POST /api/notes with a non-empty title and body returns 201 and the created note",
+        "POST /api/notes with an empty title returns 400",
+        "POST /api/notes with a long, multi-byte-Unicode body (e.g. many emoji) returns 201, not a 5xx"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:notes:view-note",
+      "aliases": [
+        "api:GET /api/notes/{id}:view-note",
+        "api:notes:get-note",
+        "api:notes:read-note",
+        "api:notes:show-note",
+        "api:notes:fetch-note",
+        "api:notes:detail-note",
+        "api:notes:note-view",
+        "api:notes:note-get",
+        "api:notes:note-read",
+        "api:notes:note-show",
+        "api:notes:note-fetch",
+        "api:notes:note-detail"
+      ],
+      "name": "Get note endpoint",
+      "description": "Fetches a single note the caller owns by id.",
+      "surface": "api",
+      "entry_points": [
+        "GET /api/notes/{id}"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Returns the note for a valid, owned id; returns 404 with the standard error envelope for an id that doesn't exist or belongs to another user.",
+      "acceptance_criteria": [
+        "GET /api/notes/{id} for a note the caller owns returns 200 and that note",
+        "GET /api/notes/{id} for an id that doesn't exist returns 404"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:notes:update-note",
+      "aliases": [
+        "api:PUT /api/notes/{id}:update-note",
+        "api:notes:edit-note",
+        "api:notes:modify-note",
+        "api:notes:change-note",
+        "api:notes:patch-note",
+        "api:notes:note-update",
+        "api:notes:note-edit",
+        "api:notes:note-modify",
+        "api:notes:note-change",
+        "api:notes:note-patch"
+      ],
+      "name": "Update note endpoint",
+      "description": "Edits an existing note's title and body.",
+      "surface": "api",
+      "entry_points": [
+        "PUT /api/notes/{id}"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Updates title/body for a note the caller owns; 404 for an unknown id or a note owned by someone else.",
+      "acceptance_criteria": [
+        "PUT /api/notes/{id} on an owned note returns 200 with the updated fields",
+        "PUT /api/notes/{id} on another user's note returns 404"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "api:notes:delete-note",
+      "aliases": [
+        "api:DELETE /api/notes/{id}:delete-note",
+        "api:notes:remove-note",
+        "api:notes:destroy-note",
+        "api:notes:archive-note",
+        "api:notes:note-delete",
+        "api:notes:note-remove",
+        "api:notes:note-destroy",
+        "api:notes:note-archive"
+      ],
+      "name": "Delete note endpoint",
+      "description": "Permanently removes a note the caller owns.",
+      "surface": "api",
+      "entry_points": [
+        "DELETE /api/notes/{id}"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Deletes the note and returns 204; 404 for an unknown id or a note owned by someone else.",
+      "acceptance_criteria": [
+        "DELETE /api/notes/{id} on an owned note returns 204",
+        "the deleted note no longer appears in GET /api/notes"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:auth:sign-up",
+      "aliases": [
+        "web:/signup:sign-up",
+        "web:auth:signup",
+        "web:auth:register",
+        "web:auth:register-user",
+        "web:auth:create-account",
+        "web:auth:up-sign",
+        "web:auth:user-register",
+        "web:auth:account-create"
+      ],
+      "name": "Sign up page",
+      "description": "The /signup form: name, email and password, with a link across to /login.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /signup"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "critical",
+      "intended_behavior": "Submitting the form with a unique email, a name and an 8+ character password signs the visitor in and lands them on /notes; a duplicate email or a short password is shown as an inline error, not a blank page.",
+      "acceptance_criteria": [
+        "submitting /signup with a new email navigates to /notes signed in",
+        "submitting /signup with an already-used email keeps the visitor on the page and shows an error"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:auth:log-in",
+      "aliases": [
+        "web:/login:log-in",
+        "web:auth:login",
+        "web:auth:sign-in",
+        "web:auth:login-user",
+        "web:auth:authenticate",
+        "web:auth:in-log",
+        "web:auth:in-sign",
+        "web:auth:user-login"
+      ],
+      "name": "Log in page",
+      "description": "The /login form, including the ?next= redirect the router's auth guard sets.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /login"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "critical",
+      "intended_behavior": "Correct credentials sign the visitor in and return them to ?next= when present, otherwise /notes; wrong credentials show an inline error and keep them on the page.",
+      "acceptance_criteria": [
+        "submitting /login with the seeded demo account's credentials navigates away signed in",
+        "submitting /login with a wrong password stays on /login and shows an error"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:auth:log-out",
+      "aliases": [
+        "web:auth:logout",
+        "web:auth:sign-out",
+        "web:auth:logout-user",
+        "web:auth:out-log",
+        "web:auth:out-sign",
+        "web:auth:user-logout"
+      ],
+      "name": "Log out control",
+      "description": "The \"Log out\" button in the application shell's header.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: AppShell \"Log out\" button"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Ends the session and returns the user to a signed-out shell, which offers Log in and Sign up instead of Notes and Profile.",
+      "acceptance_criteria": [
+        "clicking \"Log out\" replaces the Notes/Profile nav with Log in/Sign up",
+        "after logging out, navigating to /notes redirects to /login"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:auth:request-password-reset",
+      "aliases": [
+        "web:/forgot-password:request-password-reset",
+        "web:auth:request-reset",
+        "web:auth:forgot-password",
+        "web:auth:password-reset-request",
+        "web:auth:reset-request",
+        "web:auth:password-forgot"
+      ],
+      "name": "Forgot password page",
+      "description": "The /forgot-password form that asks for the account's email address.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /forgot-password"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Submitting any address shows the same generic confirmation, so the page never reveals whether an account exists.",
+      "acceptance_criteria": [
+        "submitting /forgot-password with the seeded account's email shows a confirmation message",
+        "submitting /forgot-password with an unknown email shows the same message"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:auth:reset-password",
+      "aliases": [
+        "web:/reset-password:reset-password",
+        "web:auth:confirm-password-reset",
+        "web:auth:change-password",
+        "web:auth:password-reset",
+        "web:auth:password-reset-confirm",
+        "web:auth:password-change"
+      ],
+      "name": "Reset password page",
+      "description": "The /reset-password form reached from the emailed link, carrying the token in the query string.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /reset-password"
+      ],
+      "user_roles": [
+        "visitor"
+      ],
+      "criticality": "critical",
+      "intended_behavior": "A valid token plus a new password sets the password and sends the visitor to /login; an invalid or already-used token shows an error rather than silently succeeding.",
+      "acceptance_criteria": [
+        "submitting /reset-password with a fresh token and a new password navigates to /login",
+        "submitting /reset-password with an already-used token shows an error"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:profile:view-profile",
+      "aliases": [
+        "web:/profile:view-profile",
+        "web:profile:get-profile",
+        "web:profile:read-profile",
+        "web:profile:show-profile",
+        "web:profile:fetch-profile",
+        "web:profile:detail-profile",
+        "web:profile:profile-view",
+        "web:profile:profile-get",
+        "web:profile:profile-read",
+        "web:profile:profile-show",
+        "web:profile:profile-fetch",
+        "web:profile:profile-detail"
+      ],
+      "name": "Profile page",
+      "description": "The /profile page showing the signed-in user's name, email and bio.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /profile"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Renders the signed-in user's own details, pre-filled into the edit form.",
+      "acceptance_criteria": [
+        "/profile renders the signed-in user's name and email",
+        "/profile while signed out redirects to /login"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:profile:update-profile",
+      "aliases": [
+        "web:profile:edit-profile",
+        "web:profile:modify-profile",
+        "web:profile:change-profile",
+        "web:profile:patch-profile",
+        "web:profile:profile-update",
+        "web:profile:profile-edit",
+        "web:profile:profile-modify",
+        "web:profile:profile-change",
+        "web:profile:profile-patch"
+      ],
+      "name": "Profile edit form",
+      "description": "The \"Save changes\" form on /profile.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /profile (Save changes)"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Saving a new name and bio persists them and reflects them in the shell; an empty name is refused with an inline error.",
+      "acceptance_criteria": [
+        "saving a new name on /profile persists it across a reload",
+        "saving an empty name shows an inline error and does not persist"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:notes:list-notes",
+      "aliases": [
+        "web:/notes:list-notes",
+        "web:notes:index-notes",
+        "web:notes:browse-notes",
+        "web:notes:get-all-notes",
+        "web:notes:get-all",
+        "web:notes:notes-list",
+        "web:notes:notes-index",
+        "web:notes:notes-browse",
+        "web:notes:all-notes-get",
+        "web:notes:all-get"
+      ],
+      "name": "Notes list page",
+      "description": "The /notes page: the caller's notes as cards, with pagination controls.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /notes"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Lists the signed-in user's notes with working pagination; every note the user owns is reachable through some page of this list.",
+      "acceptance_criteria": [
+        "/notes for the seeded demo account (8 notes) renders a first page and a pagination control",
+        "paging through every page reaches every note the account owns"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:notes:search-notes",
+      "aliases": [
+        "web:notes:filter-notes",
+        "web:notes:query-notes",
+        "web:notes:find-notes",
+        "web:notes:notes-search",
+        "web:notes:notes-filter",
+        "web:notes:notes-query",
+        "web:notes:notes-find"
+      ],
+      "name": "Notes search box",
+      "description": "The search form on /notes, with a \"Clear search\" control to leave search mode.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /notes (search box)"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Submitting a query replaces the list with matching notes; clearing it restores the paginated list.",
+      "acceptance_criteria": [
+        "searching for a term present in a note shows that note",
+        "\"Clear search\" restores the full paginated list"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:notes:create-note",
+      "aliases": [
+        "web:/notes/new:create-note",
+        "web:notes:add-note",
+        "web:notes:new-note",
+        "web:notes:submit-note",
+        "web:notes:post-note",
+        "web:notes:note-create",
+        "web:notes:note-add",
+        "web:notes:note-new",
+        "web:notes:note-submit",
+        "web:notes:note-post"
+      ],
+      "name": "New note page",
+      "description": "The /notes/new editor, reached from the \"+ New note\" button.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /notes/new"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "high",
+      "intended_behavior": "Saving a title and body creates the note and returns to /notes with it present.",
+      "acceptance_criteria": [
+        "saving a new note on /notes/new returns to /notes with that note listed",
+        "saving with an empty title shows an error rather than a blank editor"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:notes:view-note",
+      "aliases": [
+        "web:/notes/{id}:view-note",
+        "web:notes:get-note",
+        "web:notes:read-note",
+        "web:notes:show-note",
+        "web:notes:fetch-note",
+        "web:notes:detail-note",
+        "web:notes:note-view",
+        "web:notes:note-get",
+        "web:notes:note-read",
+        "web:notes:note-show",
+        "web:notes:note-fetch",
+        "web:notes:note-detail"
+      ],
+      "name": "Note editor page",
+      "description": "The /notes/{id} editor opened by clicking a note card.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /notes/{id}"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Opens the note's current title and body for editing; a note id that does not exist shows a not-found state rather than an empty editor.",
+      "acceptance_criteria": [
+        "clicking a note card on /notes opens it with its title and body filled in",
+        "navigating to /notes/<unknown-id> shows a not-found state"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:notes:update-note",
+      "aliases": [
+        "web:notes:edit-note",
+        "web:notes:modify-note",
+        "web:notes:change-note",
+        "web:notes:patch-note",
+        "web:notes:note-update",
+        "web:notes:note-edit",
+        "web:notes:note-modify",
+        "web:notes:note-change",
+        "web:notes:note-patch"
+      ],
+      "name": "Note save control",
+      "description": "The \"Save note\" button on the /notes/{id} editor.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /notes/{id} (Save note)"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Saving persists the edited title and body and returns to /notes.",
+      "acceptance_criteria": [
+        "editing a note's title and saving it persists across a reload"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    },
+    {
+      "capability_key": "web:notes:delete-note",
+      "aliases": [
+        "web:notes:remove-note",
+        "web:notes:destroy-note",
+        "web:notes:archive-note",
+        "web:notes:note-delete",
+        "web:notes:note-remove",
+        "web:notes:note-destroy",
+        "web:notes:note-archive"
+      ],
+      "name": "Note delete control",
+      "description": "The per-card Delete button on /notes.",
+      "surface": "web",
+      "entry_points": [
+        "Web UI: /notes (Delete button)"
+      ],
+      "user_roles": [
+        "member"
+      ],
+      "criticality": "medium",
+      "intended_behavior": "Removes the note from the list without a full page reload.",
+      "acceptance_criteria": [
+        "deleting a note removes its card from /notes",
+        "the deleted note does not return after a reload"
+      ],
+      "doc_references": [
+        "samples/target-web/README.md"
+      ],
+      "confirmed": true,
+      "provenance": "auto",
+      "provenance_actor": "system",
+      "provenance_at": "2026-08-19T00:00:00Z"
+    }
+  ],
+  "planted_defects": [
+    {
+      "capability_key": "api:auth:reset-password",
+      "dimension": "functional",
+      "expected_severity": "high",
+      "summary": "A password-reset token is never deleted or marked used after a successful POST /api/auth/password-reset/confirm, so the exact same token can reset the password again — and again — with no expiry check either, instead of being single-use as intended.",
+      "reproduction": "See README.md \"1. Reusable password-reset token\" — request a reset, read the token from GET /api/dev/outbox, confirm with it once, then confirm again with the same token and a different new_password; the second call also returns 200 and changes the password again.",
+      "defect_key": "web-reset-token-reusable",
+      "aliases": [
+        "reusable-reset-token",
+        "reusable-token",
+        "api-auth-confirm-password-reset-functional-high"
+      ]
+    },
+    {
+      "capability_key": "api:notes:list-notes",
+      "dimension": "functional",
+      "expected_severity": "high",
+      "summary": "GET /api/notes computes the final page's upper bound as len(notes)-1 instead of len(notes), so the caller's most-recently-created note is silently dropped from every page — meta.total_count and meta.total_pages both report correctly, only the returned notes array is short by one, and that note is unreachable through this endpoint no matter what page is requested.",
+      "reproduction": "See README.md \"2. Pagination drops the last note\" — log in as the seeded demo user (8 notes) and GET /api/notes?page=2&page_size=5; expect 3 notes, actually get 2. The 8th seeded note (\"Last one\") never appears on any page.",
+      "defect_key": "web-pagination-drops-last",
+      "aliases": [
+        "list-notes-pagination-truncation",
+        "pagination-omits-last-item",
+        "pagination-drops-record",
+        "pagination-drops-item",
+        "pagination-off-by-one",
+        "api-notes-list-notes-functional-high"
+      ]
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "reliability",
+      "expected_severity": "medium",
+      "summary": "POST /api/notes derives a preview \"icon\" from the note title by indexing title[0] with no length check first; an empty title panics with an index-out-of-range instead of the handler validating and returning 400. A recovery middleware keeps the process up, but the client gets a raw 500 for ordinary bad input.",
+      "reproduction": "See README.md \"3. 500 on empty title\" — POST /api/notes with {\"title\":\"\",\"body\":\"...\"} while authenticated; response is 500, not 400.",
+      "defect_key": "web-create-note-empty-title-500",
+      "aliases": [
+        "create-note-empty-title-panic",
+        "internal-server-error-empty-title",
+        "unhandled-empty-input",
+        "create-note-500-empty",
+        "panic-on-empty",
+        "api-notes-create-note-reliability-high"
+      ]
+    },
+    {
+      "capability_key": "api:auth:log-out",
+      "dimension": "reliability",
+      "expected_severity": "high",
+      "summary": "POST /api/auth/logout clears the session cookie in the browser but never deletes the corresponding entry from the server-side session store, so a session token captured before logout (proxy log, browser devtools, an XSS payload) goes on authenticating successfully indefinitely, even though the UI shows the user as signed out.",
+      "reproduction": "See README.md \"4. Session not invalidated on logout\" — log in, capture the twsid cookie value, call POST /api/auth/logout, then replay the exact same cookie value against GET /api/profile; it still returns 200 with the user's profile.",
+      "defect_key": "web-logout-session-not-invalidated",
+      "aliases": [
+        "logout-session-leak",
+        "session-not-invalidated",
+        "state-leak"
+      ]
+    },
+    {
+      "capability_key": "api:notes:search-notes",
+      "dimension": "reliability",
+      "expected_severity": "medium",
+      "summary": "A call counter shared across every request to GET /api/notes/search fails outright (500) on every 5th call, regardless of the query, the caller, or whether the request itself is well-formed — a retry a moment later succeeds. This is an intermittent reliability defect, not a functional one: nothing about any individual request is wrong.",
+      "reproduction": "See README.md \"5. Search fails 1 in 5\" — call GET /api/notes/search?q=note five times in a row while authenticated; the 5th call (and every 5th thereafter) returns 500, the other four return 200.",
+      "defect_key": "web-search-flaky-500",
+      "aliases": [
+        "search-notes-flaky-500",
+        "flaky-failure",
+        "flaky-response",
+        "api-notes-search-notes-reliability-high"
+      ]
+    },
+    {
+      "capability_key": "api:notes:create-note",
+      "dimension": "reliability",
+      "expected_severity": "medium",
+      "summary": "The note excerpt generator caps the preview at 40 runes but derives that cap from len(body), which is a byte count, not a rune count. A body made of enough multi-byte UTF-8 characters (emoji, CJK, most accented Latin) has more bytes than runes; when the byte-derived cap exceeds the actual rune count, slicing the rune array panics with a slice-bounds-out-of-range instead of returning a truncated string.",
+      "reproduction": "See README.md \"6. Unicode crash generating the excerpt\" — POST /api/notes with a body of 25 or more 4-byte emoji (100+ bytes, <40 runes); response is 500. A short Unicode body (few enough multi-byte characters that byte length stays under 40) succeeds normally, which is what makes the bug easy to miss in casual testing.",
+      "defect_key": "web-create-note-unicode-500",
+      "aliases": [
+        "create-note-unicode-panic",
+        "internal-server-error-unicode-body",
+        "unhandled-unicode",
+        "create-note-500-unicode",
+        "panic-on-unicode",
+        "api-notes-create-note-reliability-high-unicode"
+      ]
+    },
+    {
+      "capability_key": "api:notes:view-note",
+      "dimension": "functional",
+      "expected_severity": "low",
+      "summary": "GET /api/notes/{id} for a note that doesn't exist (or isn't owned by the caller) answers 200 with a JSON `null` body instead of 404 with the standard error envelope every other \"not found\" in this service uses. A client that only checks the status code renders an empty/blank note view instead of a clear \"not found\" message — exactly what the Vue note editor page does today (see its onMounted handler).",
+      "reproduction": "See README.md \"7. 200/null instead of 404 for a missing note\" — while authenticated, GET /api/notes/note_does_not_exist; response is 200 OK with a body of exactly `null`, not a 404.",
+      "defect_key": "web-get-note-200-null",
+      "aliases": [
+        "view-note-missing-returns-200",
+        "missing-note-returns-200",
+        "wrong-status-code",
+        "get-note-wrong-status",
+        "wrong-status",
+        "api-notes-get-note-functional-high"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+version: "2"
+
+# Lint config for the Go control plane. Keep this in sync with
+# docs/CONVENTIONS.md § Error handling and § Testing: wrapped errors
+# (errorlint), no bare fmt.Errorf without %w where a sentinel is involved,
+# gofmt/goimports formatting, and the usual staticcheck/govet/unused set.
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - revive
+    - unconvert
+    - unparam
+  settings:
+    revive:
+      rules:
+        - name: unused-parameter
+          disabled: true
+    gosec:
+      excludes:
+        - G104 # unchecked errors are errcheck's job, not gosec's
+  exclusions:
+    rules:
+      # Table-driven tests and httptest recorders trip a few checks that are
+      # noise in test code specifically.
+      - path: _test\.go
+        linters:
+          - gosec
+          - unparam
+      # cmd/gentransportvectors writes the golden HMAC vectors under
+      # internal/transport/testdata: their "secret" fields are intentionally
+      # public, committed, dummy key material for verifying the signing
+      # algorithm — not real credentials — which is exactly what trips
+      # gosec's G101/G117 secret-shaped-string heuristics here.
+      - path: cmd/gentransportvectors/
+        linters:
+          - gosec
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

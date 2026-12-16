@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Restated here rather than in the base config, which now also covers
+    // `scripts/` so `npm run typecheck` sees it. Only the build needs a root,
+    // and only `src` is built.
+    "rootDir": "src",
+    "noEmit": false
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", "fixtures", "src/**/*.test.ts", "src/**/__fixtures__/**", "src/**/testdata/**"]
+}

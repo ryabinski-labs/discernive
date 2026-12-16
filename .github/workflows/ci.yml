@@ -1,0 +1,227 @@
+name: CI
+
+# Deterministic, zero-API-credit CI. Every check is its own step so a failure
+# names exactly which gate broke. No live model call is ever made here.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  COVERAGE_PROJECT_FLOOR: 75
+  COVERAGE_DIFF_FLOOR: 80
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Pin fixture-replay mode (spend zero API credit)
+        run: scripts/ci/force-replay-mode.sh
+
+      - name: Verify this runner has the toolchain CI needs
+        run: |
+          missing=""
+          for tool in docker make curl git jq python3; do
+            command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
+          done
+          docker compose version >/dev/null 2>&1 || missing="$missing docker-compose-v2"
+          if [ -n "$missing" ]; then
+            echo "::error::This CI runner is missing:$missing"
+            exit 1
+          fi
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        timeout-minutes: 5
+        with:
+          go-version-file: backend/go.mod
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        timeout-minutes: 5
+        with:
+          node-version: '22'
+
+      # --- install: locked manifests only -----------------------------------
+      - name: go mod download
+        working-directory: backend
+        run: go mod download
+
+      - name: npm ci (runner)
+        working-directory: runner
+        run: npm ci
+
+      - name: npm ci (frontend)
+        working-directory: frontend
+        run: npm ci
+
+      # --- build / compile ---------------------------------------------------
+      - name: go build ./...
+        working-directory: backend
+        run: go build ./...
+
+      - name: runner build (tsc -p tsconfig.build.json)
+        working-directory: runner
+        run: npm run build
+
+      - name: frontend build (vite build)
+        working-directory: frontend
+        run: npm run build
+
+      # --- type-check ----------------------------------------------------------
+      - name: runner typecheck (tsc --noEmit)
+        working-directory: runner
+        run: npm run typecheck
+
+      - name: frontend type-check (vue-tsc --noEmit)
+        working-directory: frontend
+        run: npm run type-check
+
+      # --- lint ----------------------------------------------------------------
+      - name: go vet
+        working-directory: backend
+        run: go vet ./...
+
+      - name: gofmt -l
+        working-directory: backend
+        run: test -z "$(gofmt -l .)"
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          working-directory: backend
+          version: v2.15.0
+
+      - name: runner lint (eslint)
+        working-directory: runner
+        run: npm run lint
+
+      - name: frontend lint (eslint)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Install bats
+        env:
+          BATS_VERSION: v1.14.0
+        run: |
+          BATS_PREFIX="$HOME/.local"
+          if ! command -v bats >/dev/null 2>&1 && [ ! -x "$BATS_PREFIX/bin/bats" ]; then
+            git clone --depth 1 --branch "$BATS_VERSION" \
+              https://github.com/bats-core/bats-core.git "$RUNNER_TEMP/bats-core"
+            "$RUNNER_TEMP/bats-core/install.sh" "$BATS_PREFIX"
+          fi
+          if [ -x "$BATS_PREFIX/bin/bats" ]; then
+            echo "$BATS_PREFIX/bin" >> "$GITHUB_PATH"
+            "$BATS_PREFIX/bin/bats" --version
+          else
+            bats --version
+          fi
+
+      # --- unit tests: DynamoDB Local is required so DB tests do not skip ----
+      - name: Start DynamoDB Local (for Go tests)
+        run: scripts/ci/start-dynamodb-local.sh
+
+      - name: "unit-test: Go tests (make test-go)"
+        run: make test-go
+
+      - name: Stop DynamoDB Local
+        if: always()
+        run: scripts/ci/stop-dynamodb-local.sh
+
+      - name: "unit-test: Runner tests — SDKMessage fixture replay (make test-runner)"
+        run: make test-runner
+
+      - name: "unit-test: Frontend tests (make test-web)"
+        run: make test-web
+
+      # --- integration test: real compose stack, replay mode only ------------
+      - name: "integration-test: offline end-to-end — sign-in through magic link to a scored report (make test-bats)"
+        run: make test-bats
+
+      # --- contract tests under tests/ ---------------------------------------
+      - name: "contract-test: every bats suite under tests/"
+        run: bats tests/
+
+      # --- coverage floors: project-wide 75%, PR-diff 80% --------------------
+      - name: Start DynamoDB Local (for Go coverage)
+        run: scripts/ci/start-dynamodb-local.sh
+
+      - name: Go coverage (project-wide >= ${{ env.COVERAGE_PROJECT_FLOOR }}%)
+        working-directory: backend
+        run: |
+          go test ./... -coverpkg=./... -coverprofile=coverage.out
+          total=$(go tool cover -func=coverage.out | tail -1 | grep -oE '[0-9]+\.[0-9]+')
+          echo "Go total line coverage: ${total}% (floor: ${COVERAGE_PROJECT_FLOOR}%)"
+          awk -v t="$total" -v floor="$COVERAGE_PROJECT_FLOOR" 'BEGIN { exit (t+0 < floor+0) }'
+
+      - name: Stop DynamoDB Local (post-coverage)
+        if: always()
+        run: scripts/ci/stop-dynamodb-local.sh
+
+      - name: runner coverage (project-wide >= ${{ env.COVERAGE_PROJECT_FLOOR }}%, vitest coverageThreshold)
+        working-directory: runner
+        run: npm run test:coverage
+
+      - name: frontend coverage (project-wide >= ${{ env.COVERAGE_PROJECT_FLOOR }}%, vitest coverageThreshold)
+        working-directory: frontend
+        run: npm run test:coverage
+
+      - name: PR diff coverage (changed lines >= ${{ env.COVERAGE_DIFF_FLOOR }}%)
+        if: github.event_name == 'pull_request'
+        run: |
+          python3 scripts/ci/diff_coverage.py \
+            --base "origin/${GITHUB_BASE_REF}" \
+            --floor "${COVERAGE_DIFF_FLOOR}" \
+            backend/coverage.out:go \
+            runner/coverage/lcov.info:lcov:runner \
+            frontend/coverage/lcov.info:lcov:frontend
+
+      # --- docs-truth: prose, TDD status, fixtures and derived ground truth ---
+      - name: "docs-truth: gate-status prose vs fixture capture modes (scripts/check-gate-docs.sh)"
+        run: scripts/check-gate-docs.sh
+
+      - name: "docs-truth: TDD green scenarios vs the tests backing them (scripts/check-tdd-refs.sh)"
+        run: scripts/check-tdd-refs.sh
+
+      - name: "docs-truth: fixture hand-offs are current (npm run generate:handoffs -- --check)"
+        working-directory: runner
+        run: npm run generate:handoffs -- --check
+
+      - name: "docs-truth: ground truth is derived, not observed (ADR 0033)"
+        run: |
+          python3 scripts/ground-truth/derive-target-web.py --check
+          python3 scripts/ground-truth/derive-target-api.py --check
+          python3 scripts/ground-truth/derive-target-cli.py --check
+
+      # --- e2e: browser scenarios against the running stack -------------------
+      - name: Install the Playwright browser qa-e2e drives
+        working-directory: runner
+        run: npx playwright install chromium
+
+      - name: Start the compose stack (for qa-e2e)
+        run: scripts/ci/start-stack-for-qa-e2e.sh
+
+      - name: Seed the stack's fixtures (make seed)
+        run: make seed
+
+      - name: "e2e: browser scenarios against the running stack (make qa-e2e)"
+        run: make qa-e2e
+
+      - name: Stop the compose stack (for qa-e2e)
+        if: always()
+        run: scripts/ci/stop-stack-for-qa-e2e.sh

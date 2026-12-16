@@ -1,0 +1,16 @@
+# CODEOWNERS documents ownership. Required approving reviews are not enabled
+# by default; maintainers merge after required status checks pass.
+
+* @cigan1
+
+/.github/workflows/ @cigan1
+/SECURITY.md @cigan1
+/MAINTAINERS.md @cigan1
+/CODE_OF_CONDUCT.md @cigan1
+/backend/internal/auth/ @cigan1
+/backend/internal/redact/ @cigan1
+/backend/internal/secrets/ @cigan1
+/backend/internal/sandbox/ @cigan1
+/backend/internal/transport/ @cigan1
+/backend/internal/safety/ @cigan1
+/infra/ @cigan1

@@ -1,0 +1,22 @@
+{
+  "description": "job dispatch payload, control plane to runner direction",
+  "secret": "6440ec3313021d81a41e5e4cfb3aedab3945d442a59149901b4192d4890935ac",
+  "envelope": {
+    "version": "1",
+    "run_id": "RUN#01J9ZAF3H7T4M2K9C6X1B8Q5D0",
+    "issued_at": 1751003600,
+    "nonce": "n-c4e91f26",
+    "payload": {
+      "type": "job.dispatch",
+      "data": {
+        "scope": "standard",
+        "max_budget_usd": 25,
+        "target": {
+          "repo": "samples/target-web"
+        }
+      }
+    }
+  },
+  "signature": "1639a60992ec3ec5e87b56bbfac86f29cb52f5e6195279a2c2e71109e2cf1864",
+  "timestamp": "1751003600"
+}

@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "target-cli/run-4",
+  "project": "../samples/target-cli",
+  "run_id": "target-cli-gemini-4-testing",
+  "model": "gemini-3.1-pro-preview",
+  "bundle_version": "1.1.0",
+  "options_hash": "bad05ccccd16467401f5fd2d1802c6e5a9f1e949bac2921e3fe4814e3aeb3f62",
+  "cost_usd": 0.9589833999999998,
+  "message_count": 3,
+  "started_at": "2026-08-15T06:16:02.193Z",
+  "completed_at": "2026-08-15T06:20:38.674Z",
+  "capture": "live"
+}

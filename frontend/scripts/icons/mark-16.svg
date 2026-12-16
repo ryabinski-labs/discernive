@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!--
+    Art-directed 16px layer for favicon.ico. The dial ring does not survive 16
+    device pixels — see the note in public/favicon.svg — so at that one size it
+    is dropped and the check carries the mark alone, enlarged to hold the tile.
+    Recognition in a tab strip is done by the colour field and the silhouette;
+    the dial is detail that only pays off from 32px up, where the other layers
+    render it. Same accent tile, so the two sizes read as the same icon.
+  -->
+  <rect width="32" height="32" rx="7" fill="#0a6b7c" />
+  <path
+    d="M8.5 16.6 L13.8 21.9 L23.5 10.6"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="4.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

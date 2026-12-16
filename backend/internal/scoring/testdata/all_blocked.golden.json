@@ -1,0 +1,222 @@
+{
+  "generated_at_unix": 1700000000,
+  "scoring_strategy": "step@1",
+  "product_score": null,
+  "product_grade": "",
+  "score_withheld_reason": "Every capability in scope was blocked, so no capability was scored. This is a statement about what the run could reach, not about the product — see the coverage gaps for what stopped each one.",
+  "coverage_percent": 0,
+  "recall_estimate_percent": 100,
+  "recall_floor_percent": 80,
+  "low_confidence_map": false,
+  "is_baseline": true,
+  "capabilities": [
+    {
+      "capability_key": "web:billing:view-invoice",
+      "name": "web:billing:view-invoice",
+      "criticality": "medium",
+      "status": "blocked",
+      "dimensions": [
+        {
+          "dimension": "functional",
+          "score": 5,
+          "confidence": "blocked",
+          "effective_weight": 0,
+          "blocked_reason": "bring-up failed: missing SMTP credentials",
+          "rationale": "evaluated against acceptance criteria",
+          "finding_count": 0
+        }
+      ]
+    },
+    {
+      "capability_key": "web:login:sign-in",
+      "name": "web:login:sign-in",
+      "criticality": "critical",
+      "status": "blocked",
+      "dimensions": [
+        {
+          "dimension": "functional",
+          "score": 5,
+          "confidence": "blocked",
+          "effective_weight": 0,
+          "blocked_reason": "bring-up failed: missing SMTP credentials",
+          "rationale": "evaluated against acceptance criteria",
+          "finding_count": 0
+        }
+      ]
+    }
+  ],
+  "coverage_gaps": [
+    {
+      "capability_key": "web:billing:view-invoice",
+      "name": "web:billing:view-invoice",
+      "criticality": "medium",
+      "status": "blocked",
+      "reason": "bring-up failed: missing SMTP credentials"
+    },
+    {
+      "capability_key": "web:login:sign-in",
+      "name": "web:login:sign-in",
+      "criticality": "critical",
+      "status": "blocked",
+      "reason": "bring-up failed: missing SMTP credentials"
+    }
+  ],
+  "dimension_rollups": [],
+  "weights": [
+    {
+      "dimension": "functional",
+      "weight": 0.3
+    },
+    {
+      "dimension": "reliability",
+      "weight": 0.1
+    },
+    {
+      "dimension": "usability",
+      "weight": 0.15
+    },
+    {
+      "dimension": "documentation",
+      "weight": 0.15
+    },
+    {
+      "dimension": "visual",
+      "weight": 0.1
+    },
+    {
+      "dimension": "performance",
+      "weight": 0.1
+    },
+    {
+      "dimension": "security",
+      "weight": 0.1
+    }
+  ],
+  "weights_are_default": true,
+  "score_integrity": {
+    "coverage_percent": 0,
+    "recall_estimate_percent": 100,
+    "recall_floor_percent": 80,
+    "low_confidence_map": false,
+    "comprehension_misses": [],
+    "coverage_gaps": [
+      {
+        "capability_key": "web:billing:view-invoice",
+        "name": "web:billing:view-invoice",
+        "criticality": "medium",
+        "status": "blocked",
+        "reason": "bring-up failed: missing SMTP credentials"
+      },
+      {
+        "capability_key": "web:login:sign-in",
+        "name": "web:login:sign-in",
+        "criticality": "critical",
+        "status": "blocked",
+        "reason": "bring-up failed: missing SMTP credentials"
+      }
+    ],
+    "applicability_rewrites": [],
+    "capability_edits": {
+      "added": 0,
+      "edited": 0,
+      "removed": 0,
+      "detail": []
+    },
+    "skills_bundle_version": "",
+    "scoring_strategy_id": "step@1",
+    "runner_version": "",
+    "model_version": "",
+    "run_mode": "live",
+    "budget": {
+      "max_usd": 0,
+      "spent_usd": 0,
+      "status": "unset"
+    }
+  },
+  "methodology": {
+    "dimensions_evaluated": [],
+    "dimensions_not_evaluated": [
+      {
+        "dimension": "functional",
+        "label": "D1 · Functional correctness",
+        "weight_percent": 30,
+        "sample_size": 0
+      },
+      {
+        "dimension": "reliability",
+        "label": "D2 · Reliability \u0026 error handling",
+        "weight_percent": 10,
+        "sample_size": 0
+      },
+      {
+        "dimension": "usability",
+        "label": "D3 · Usability",
+        "weight_percent": 15,
+        "sample_size": 0
+      },
+      {
+        "dimension": "documentation",
+        "label": "D4 · Documentation",
+        "weight_percent": 15,
+        "sample_size": 0
+      },
+      {
+        "dimension": "visual",
+        "label": "D5 · Visual quality",
+        "weight_percent": 10,
+        "sample_size": 0
+      },
+      {
+        "dimension": "performance",
+        "label": "D6 · Performance",
+        "weight_percent": 10,
+        "sample_size": 0
+      },
+      {
+        "dimension": "security",
+        "label": "D7 · Security",
+        "weight_percent": 10,
+        "sample_size": 0
+      }
+    ],
+    "dimensions_not_applicable": [],
+    "unevaluated_weight_percent": 100,
+    "not_applicable_weight_percent": 0,
+    "coverage": {
+      "percent": 0,
+      "numerator": 0,
+      "denominator": 2,
+      "numerator_label": "capabilities with at least one dimension result backed by something the run observed of the capability itself",
+      "denominator_label": "capabilities in the map that were in scope for scoring, including those the run could not reach"
+    },
+    "recall": {
+      "percent": 100,
+      "numerator": 2,
+      "denominator": 2,
+      "numerator_label": "entry points found by independent enumeration that the Capability Map also contained",
+      "denominator_label": "entry points found by independent enumeration, whether or not the map contained them"
+    },
+    "finding_provenance": [],
+    "limitations": [
+      {
+        "id": "score_withheld",
+        "title": "No Product Score was published for this run",
+        "detail": "Nothing this run reached could be scored, so the score is withheld rather than estimated (ADR 0030). An untested capability is not a passing one, and a 0 here would be a verdict about a product this run never assessed."
+      },
+      {
+        "id": "dimensions_not_evaluated",
+        "title": "7 of 7 dimensions were not evaluated",
+        "detail": "They are named individually above and carry 100% of the weighting this score is defined against. This report is not a whole-product assessment; it is an assessment of the dimensions it names."
+      },
+      {
+        "id": "finding_set_stability",
+        "title": "Repeat runs do not return identical finding sets",
+        "detail": "NFR-14 measures how much two runs of the same commit agree on which defects they found, and the M0 corpus has not reached its 0.8 target. A defect absent from this report is not evidence the defect is absent from the product."
+      }
+    ]
+  },
+  "unconfirmed_findings": {
+    "count": 0,
+    "findings": []
+  }
+}

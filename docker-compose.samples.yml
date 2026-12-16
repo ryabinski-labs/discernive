@@ -1,0 +1,102 @@
+# Sample target applications (samples/target-web, samples/target-api,
+# samples/target-cli) — small, deliberately-imperfect fixture apps the
+# reproducibility harness (`backend/cmd/harness`, `make gates`) and manual
+# runner testing run against. Never a customer's real product — see
+# samples/README.md for what the three archetypes are and why they exist.
+#
+# NOT part of the default `docker compose up` stack (docker-compose.yml) and
+# never will be. Every service below carries `profiles: ["samples"]`, so
+# even a bare `docker compose -f docker-compose.samples.yml up` (forgetting
+# the flag) starts nothing — you must opt in explicitly:
+#
+#   docker compose -f docker-compose.samples.yml --profile samples up -d
+#
+# Sample targets sit on their own network (`sample-targets`), isolated from
+# the network docker-compose.yml's platform services (dynamodb-local,
+# mailhog, backend, frontend) share:
+#   - Platform services never declare a `depends_on` on a target: bringing
+#     the samples profile up or down can never affect platform-stack startup
+#     ordering or health, and a target can never accidentally reach
+#     dynamodb-local, mailhog, or the backend's internal (non-public)
+#     endpoints. dynamodb-local/mailhog/backend/frontend are never attached
+#     to `sample-targets` at all.
+#   - The runner reaches a target the same way it reaches a real deployed
+#     customer app in Mode B (docs/PRD.md §5): as a plain base_url, not a
+#     compose dependency it's built to expect. It is, however, the one
+#     container that actually has to resolve that base_url over the network
+#     to perform the readiness check — so docker-compose.yml's `runner`
+#     service is attached to this network as a second network (see that
+#     file), resolving a target at its Docker DNS service name
+#     (http://target-api:7102). From the host, the same target is reachable
+#     on its mapped port (http://localhost:7102).
+#   - This network is declared `external: true` below, same as in
+#     docker-compose.yml — neither compose file creates it (docs/adr/0010-*.md).
+#     `make up` creates it first (`scripts/ensure-sample-targets-network.sh`,
+#     idempotent), in the normal demo order (platform, then samples), so by
+#     the time this profile is started it already exists. Bringing this
+#     samples profile up before `make up` has ever run fails with a clear
+#     "network sample-targets declared as external, but could not be found"
+#     error rather than silently creating a second, disconnected network of
+#     the same name — run `make up` first, or
+#     `scripts/ensure-sample-targets-network.sh` directly if you only want
+#     the network without the rest of the platform stack.
+#
+# Hostnames and ports are fixed and memorable, not environment-scoped, since
+# they never share a network with anything port-range-sensitive:
+#   target-web  7101  (added by the sample-target-web task)
+#   target-api  7102  (this task)
+#   target-cli  7103  (added by the sample-target-cli task — the CLI itself
+#                      has no listening port, so 7103 is served by its
+#                      Mode B HTTP shim, samples/target-cli/internal/shim;
+#                      see that sample's README.md for why the shim is a
+#                      test harness, not a capability of the CLI)
+# These three names are exactly what
+# backend/internal/safety/rulesdata/default_rules.yaml's dev_hosts allowlist
+# already expects, so a project's base_url pointed at any of them is always
+# accepted by the production-hostname heuristic (internal/safety), never
+# refused as looking like a customer production host.
+#
+# STATUS: target-web, target-api and target-cli all ship — every service
+# block below is live, not scaffolding.
+#
+# Project name is pinned to "testing-platform-samples" via the top-level
+# `name:` below — distinct from docker-compose.yml's "testing-platform" so
+# the two stacks never collide, and stable regardless of the containing
+# checkout directory's name (see docker-compose.yml's header comment for
+# why that matters). Override with COMPOSE_PROJECT_NAME (.env.example).
+name: testing-platform-samples
+
+services:
+  target-web:
+    profiles: ["samples"]
+    build:
+      context: ./samples/target-web
+    ports:
+      - "${TARGET_WEB_PORT:-7101}:7101"
+    networks:
+      - sample-targets
+    restart: unless-stopped
+
+  target-api:
+    profiles: ["samples"]
+    build:
+      context: ./samples/target-api
+    ports:
+      - "${TARGET_API_PORT:-7102}:7102"
+    networks:
+      - sample-targets
+    restart: unless-stopped
+
+  target-cli:
+    profiles: ["samples"]
+    build:
+      context: ./samples/target-cli
+    ports:
+      - "${TARGET_CLI_PORT:-7103}:7103"
+    networks:
+      - sample-targets
+    restart: unless-stopped
+
+networks:
+  sample-targets:
+    external: true

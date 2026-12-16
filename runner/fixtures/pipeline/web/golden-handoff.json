@@ -1,0 +1,168 @@
+{
+  "run_id": "test-run",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "live",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "Tasky is a team task-tracking web app with passwordless (magic-link) sign-in and Stripe-based billing for team owners.",
+    "detected_stack": {
+      "languages": [
+        "typescript"
+      ],
+      "frameworks": [
+        "express"
+      ],
+      "auth_mechanism": "magic_link",
+      "payment_provider": "stripe",
+      "third_party_deps": [
+        "stripe"
+      ]
+    },
+    "capabilities": [
+      {
+        "capability_key": "web:/login:magic-link-signin",
+        "name": "Magic link sign-in",
+        "description": "User requests a sign-in link by email and is authenticated by clicking it.",
+        "surface": "web",
+        "entry_points": [
+          "src/routes/auth.ts"
+        ],
+        "user_roles": [
+          "member",
+          "owner"
+        ],
+        "criticality": "critical",
+        "intended_behavior": "Submitting an email on /login sends a single-use, time-limited sign-in link; visiting the link signs the user in exactly once.",
+        "acceptance_criteria": [
+          "POST /login with a valid email returns 200 and a generic confirmation message.",
+          "GET /login/callback with a valid token signs the user in and redirects to /dashboard exactly once."
+        ],
+        "doc_references": [
+          "README.md#authentication"
+        ],
+        "dependencies": [
+          "email"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-06T12:00:00.000Z"
+      },
+      {
+        "capability_key": "web:/billing:manage-subscription",
+        "name": "Manage subscription",
+        "description": "A team owner starts or cancels the team's Stripe subscription.",
+        "surface": "web",
+        "entry_points": [
+          "src/routes/billing.ts"
+        ],
+        "user_roles": [
+          "owner"
+        ],
+        "criticality": "high",
+        "intended_behavior": "A team owner can start a Stripe Checkout session for the Pro plan from /billing and cancel an active subscription.",
+        "acceptance_criteria": [
+          "POST /billing/subscribe redirects to a Stripe Checkout session URL.",
+          "POST /billing/cancel cancels the team's active subscription and returns 200."
+        ],
+        "doc_references": [
+          "README.md#billing"
+        ],
+        "dependencies": [
+          "stripe"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-06T12:00:00.000Z"
+      }
+    ]
+  },
+  "comprehension_notes": [
+    "README.md does not say whether non-owner team members can also manage billing, and billing.ts has no role check visible in the digest — left unresolved rather than assumed.",
+    "auth.ts references sendMagicLinkEmail from an email module not present in the digest, so the actual email provider could not be confirmed."
+  ],
+  "target_env_status": "provisioning_failed",
+  "dimension_results": [
+    {
+      "capability_key": "web:/login:magic-link-signin",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:/login:magic-link-signin",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:/billing:manage-subscription",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "web:/billing:manage-subscription",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    }
+  ],
+  "findings": [],
+  "unconfirmed_observations": [],
+  "dropped": [],
+  "testing_notes": [
+    "Target environment could not be provisioned (invalid_configuration: No environment provider was configured for this run.); every capability is blocked.",
+    "The testing phase exercised 0 of 2 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 10,
+    "threshold_usd": 10,
+    "spent_usd": 0.041,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [
+    {
+      "phase": "provisioning",
+      "reason": "invalid_configuration: No environment provider was configured for this run."
+    },
+    {
+      "phase": "testing",
+      "reason": "The testing phase exercised 0 of 2 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run."
+    }
+  ],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 10,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 2,
+    "capabilities_selected": 2,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-08-06T12:00:00.000Z",
+  "elapsed_ms": 0
+}

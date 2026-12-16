@@ -1,0 +1,14 @@
+{
+  "fixture_version": 1,
+  "fixture_id": "example-run",
+  "project": "samples/target-cli",
+  "run_id": "example-run",
+  "model": "claude-opus-4-6-20261101",
+  "bundle_version": "1.0.0",
+  "options_hash": "b620a8c9831104b72fee383e11e9ca77168cafa2f1700e8cd5b3abc7118755ab",
+  "cost_usd": 0.0231,
+  "message_count": 3,
+  "started_at": "2026-08-05T00:00:00.000Z",
+  "completed_at": "2026-08-05T00:00:01.420Z",
+  "capture": "synthetic"
+}

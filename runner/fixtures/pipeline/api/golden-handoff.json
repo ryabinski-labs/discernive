@@ -1,0 +1,156 @@
+{
+  "run_id": "test-run",
+  "status": "completed",
+  "termination_reason": "completed",
+  "run_mode": "live",
+  "sandbox": {
+    "kind": "local-process",
+    "isolation": "None. Repository commands run as the runner process, on its filesystem and in its network position. Platform secrets are withheld from the child environment (ADR 0037) and blanked in the runner process's own /proc-readable environ block (ADR 0053), but remain reachable to a same-uid child through process memory. Nothing else is isolated."
+  },
+  "capability_map": {
+    "product_summary": "Tasky API is a JSON backend for team task management, consumed by the Tasky web and CLI clients.",
+    "detected_stack": {
+      "languages": [
+        "typescript"
+      ],
+      "frameworks": [
+        "express"
+      ],
+      "auth_mechanism": "unknown",
+      "payment_provider": "none",
+      "third_party_deps": []
+    },
+    "capabilities": [
+      {
+        "capability_key": "api:/api/tasks:create-task",
+        "name": "Create task",
+        "description": "Creates a task owned by the authenticated user's team.",
+        "surface": "api",
+        "entry_points": [
+          "src/routes/tasks.ts"
+        ],
+        "user_roles": [
+          "member"
+        ],
+        "criticality": "high",
+        "intended_behavior": "POST /api/tasks creates a task owned by the authenticated user's team.",
+        "acceptance_criteria": [
+          "A valid authenticated POST /api/tasks with a title returns 201 and the created task."
+        ],
+        "doc_references": [
+          "README.md#tasks"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-06T12:00:00.000Z"
+      },
+      {
+        "capability_key": "api:/api/tasks:list-tasks",
+        "name": "List tasks",
+        "description": "Lists every task belonging to the authenticated user's team.",
+        "surface": "api",
+        "entry_points": [
+          "src/routes/tasks.ts"
+        ],
+        "user_roles": [
+          "member"
+        ],
+        "criticality": "medium",
+        "intended_behavior": "GET /api/tasks lists every task belonging to the authenticated user's team.",
+        "acceptance_criteria": [
+          "A valid authenticated GET /api/tasks returns 200 with the team's tasks."
+        ],
+        "doc_references": [
+          "README.md#tasks"
+        ],
+        "confirmed": true,
+        "provenance": "auto",
+        "provenance_actor": "system",
+        "provenance_at": "2026-08-06T12:00:00.000Z"
+      }
+    ]
+  },
+  "comprehension_notes": [
+    "requireAuth is referenced by both routes but its implementation (src/auth.ts) was not in the digest, so the actual authentication scheme (session cookie versus an authorization header credential) could not be confirmed."
+  ],
+  "target_env_status": "provisioning_failed",
+  "dimension_results": [
+    {
+      "capability_key": "api:/api/tasks:create-task",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:/api/tasks:create-task",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:/api/tasks:list-tasks",
+      "dimension": "functional",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    },
+    {
+      "capability_key": "api:/api/tasks:list-tasks",
+      "dimension": "reliability",
+      "score": 0,
+      "confidence": "blocked",
+      "blocked_reason": "invalid_configuration: No environment provider was configured for this run.",
+      "rationale": "Environment provisioning failed before this capability could be tested (reason: invalid_configuration). See blocked_reason for detail.",
+      "scenarios_run": 0
+    }
+  ],
+  "findings": [],
+  "unconfirmed_observations": [],
+  "dropped": [],
+  "testing_notes": [
+    "Target environment could not be provisioned (invalid_configuration: No environment provider was configured for this run.); every capability is blocked.",
+    "The testing phase exercised 0 of 2 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run."
+  ],
+  "recall": null,
+  "budget": {
+    "max_budget_usd": 10,
+    "threshold_usd": 10,
+    "spent_usd": 0.028,
+    "exhausted": false,
+    "threshold_reached": false,
+    "overrun_usd": 0,
+    "enforcement": "continue"
+  },
+  "degraded_phases": [
+    {
+      "phase": "provisioning",
+      "reason": "invalid_configuration: No environment provider was configured for this run."
+    },
+    {
+      "phase": "testing",
+      "reason": "The testing phase exercised 0 of 2 mapped capability/capabilities: invalid_configuration: No environment provider was configured for this run."
+    }
+  ],
+  "evidence": [],
+  "effective_config": {
+    "scope_preset": null,
+    "max_budget_usd": 10,
+    "max_turns": null,
+    "timebox_minutes": null,
+    "capabilities_mapped": 2,
+    "capabilities_selected": 2,
+    "capabilities_out_of_scope": 0,
+    "selected_criticality": null
+  },
+  "ran_at": "2026-08-06T12:00:00.000Z",
+  "elapsed_ms": 0
+}

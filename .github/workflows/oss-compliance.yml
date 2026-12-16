@@ -1,0 +1,84 @@
+name: OSS Compliance
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compliance:
+    name: Repository compliance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check required community files, package metadata, and risky filenames
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in README.md LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md \
+                   SUPPORT.md CHANGELOG.md MAINTAINERS.md .github/CODEOWNERS \
+                   .github/dependabot.yml .github/pull_request_template.md; do
+            if [ ! -s "$f" ]; then
+              echo "::error::missing required community file: $f"
+              exit 1
+            fi
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for rel in ["frontend/package.json", "runner/package.json", "samples/target-web/frontend/package.json"]:
+              data = json.loads(Path(rel).read_text())
+              if data.get("license") != "MIT":
+                  raise SystemExit(f"{rel}: package license must be MIT")
+              if not data.get("repository"):
+                  raise SystemExit(f"{rel}: missing repository metadata")
+          license_text = Path("LICENSE").read_text()
+          if "MIT License" not in license_text or "Copyright (c) 2026 ryabinski-labs" not in license_text:
+              raise SystemExit("LICENSE is not the expected MIT license text")
+          maint = Path("MAINTAINERS.md").read_text()
+          if "cigan1@gmail.com" not in maint:
+              raise SystemExit("MAINTAINERS.md must list the maintainer contact")
+          PY
+          risky="$(git ls-files | grep -E '(^|/)(\.env$|\.env\.(local|production)|id_rsa|id_dsa|id_ed25519|credentials(\.json)?|kubeconfig|.*\.(pem|key|p12|pfx))$' || true)"
+          if [ -n "$risky" ]; then
+            echo "::error::tracked sensitive-looking filename(s):"
+            echo "$risky"
+            exit 1
+          fi
+
+      - name: Check open source readiness gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/readme_audit.py . --fail-on warn
+          python3 .github/scripts/license_metadata_audit.py . --fail-on warn
+          python3 .github/scripts/workflow_audit.py . --fail-on blocker
+
+  zizmor:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # advanced-security: false fails the job on findings, so the merge gate does not depend on code scanning.
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@85b2b9fb8e3325e7a23d7d0a9d7ba5ae0f999e3e # v0.7.1
+        with:
+          advanced-security: false

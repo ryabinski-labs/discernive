@@ -1,0 +1,4 @@
+*.md
+.golangci.yml
+tests/
+**/*_test.go

@@ -1,0 +1,5 @@
+{
+  "_comment": "Placeholder Standard-scope list price, set by the product manager at pit stop 12 directly from the M0 live-capture cost measurements (docs/m0-capture-log.md, $3.13-$4.46 per real comprehension+testing pair) so NFR-16's CostPercentOfListPrice gate could render a number instead of staying UNMEASURED for lack of a price to divide by. This is NOT an OQ-1 pricing decision (docs/PRD.md OQ-1 remains open, decided at M5 on M0's measured cost plus M0p willingness-to-pay signal) - see the \"provisional\" field below and docs/PRD.md's decisions table entry for scope preset budget ceilings, set the same way at the same pit stop.",
+  "standard_scope_list_price_usd": 49.00,
+  "provisional": true
+}

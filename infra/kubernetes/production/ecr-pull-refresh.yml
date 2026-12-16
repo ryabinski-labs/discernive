@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: discernive-ecr-pull-refresher
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: discernive-ecr-pull-refresher
+  namespace: default
+rules:
+  # Read/patch only the Docker pull secret this job owns. `create` cannot be
+  # restricted by resourceNames in Kubernetes RBAC, so it stays separate; the
+  # get/patch/update grant can no longer touch any other namespace secret.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["discernive-ecr-pull-secret"]
+    verbs: ["get", "patch", "update"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: discernive-ecr-pull-refresher
+  namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: discernive-ecr-pull-refresher
+subjects:
+  - kind: ServiceAccount
+    name: discernive-ecr-pull-refresher
+    namespace: default
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: discernive-ecr-pull-refresh
+  namespace: default
+spec:
+  schedule: "0 */6 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: discernive-ecr-pull-refresher
+          restartPolicy: OnFailure
+          containers:
+            - name: refresh
+              image: alpine/k8s:1.30.0
+              imagePullPolicy: IfNotPresent
+              envFrom:
+                - secretRef:
+                    name: discernive-ecr-pull-credentials
+              env:
+                - name: AWS_ACCOUNT_ID
+                  value: "123456789012"
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  registry="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+                  token="$(aws ecr get-login-password --region "${AWS_REGION}")"
+                  kubectl create secret docker-registry discernive-ecr-pull-secret \
+                    --docker-server="$registry" \
+                    --docker-username=AWS \
+                    --docker-password="$token" \
+                    --dry-run=client -o yaml | kubectl apply -f -
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 1000
+                runAsGroup: 1000
+                capabilities:
+                  drop: ["ALL"]

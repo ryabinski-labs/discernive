@@ -1,0 +1,84 @@
+{
+  "bundle_version": "1.1.0",
+  "captured_at": "2026-08-06",
+  "skills": [
+    {
+      "name": "product-manager",
+      "version": "1.0.0",
+      "source_path": "~/.claude/skills/product-manager",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "65b1464dbebce9edbd3f2ea6505f21b79ab983b21f447aa1a8f197adf1da62f1"
+        },
+        {
+          "path": "references/feature-request-template.md",
+          "sha256": "f184da1a2e84bbf38050577d090e47fb879f5ae72547d2d29d74d3389369c39e"
+        }
+      ]
+    },
+    {
+      "name": "qa-agent",
+      "version": "1.0.1",
+      "source_path": "~/.claude/skills/qa-agent",
+      "files": [
+        {
+          "path": "README.md",
+          "sha256": "9a73711dab36f92ed24855963a6469f688796f38c2b352bb6da6c68664b468e2"
+        },
+        {
+          "path": "SKILL.md",
+          "sha256": "03f146b28c2875cef521d4e890d029b2110ba61055bf1fe85f6403fbb92b7191"
+        },
+        {
+          "path": "agents/openai.yaml",
+          "sha256": "a51fbf5a7402fad67fe594de3db4d9407358922322c2b668399b0be27aaa5c34"
+        },
+        {
+          "path": "references/bug-report-template.md",
+          "sha256": "3b517bbd1c5f91e238420dc36043e364df4225797c5894bd7cdc173e89828215"
+        },
+        {
+          "path": "references/qa-session-state.md",
+          "sha256": "55efa3b7b7989680c97f6901c15373fca17615ad15cc8a4c589b71fec1cf1b4b"
+        },
+        {
+          "path": "references/test-coverage-map.md",
+          "sha256": "713bfeae4af4b775a173812f06dfb26422d187500a58d00880f16bdb2ae06e87"
+        },
+        {
+          "path": "references/test-recommendation-template.md",
+          "sha256": "24ed16b85d33891c84867a1c29ace5f6a6ecb4b34c575465b49e9da9339956aa"
+        },
+        {
+          "path": "references/tool-runbook.md",
+          "sha256": "a65d142fb179becfe9fde913e55e7ba92b3a89aebbe1eee3621a60765b3aa702"
+        },
+        {
+          "path": "references/triage-rubric.md",
+          "sha256": "792d163ec2752c3523d5fef00bf3681eb57044d6aa60c3f21112cde27452125d"
+        },
+        {
+          "path": "scripts/a11y_audit.mjs",
+          "sha256": "72811b1cf1abb3c7abc0a982b77d583ee68190a7119bb87dbf3a92859165a1e4"
+        },
+        {
+          "path": "scripts/issue_body_from_finding.mjs",
+          "sha256": "51fd03eb7149df7836c93afc33fe1968ff06390bc34b1338e6c1f3f82621d1d1"
+        },
+        {
+          "path": "scripts/layout_probe.mjs",
+          "sha256": "836d257bbce2f3bd9308512883ee197e9aa62239daabbb6ebeee36c2734ee70e"
+        },
+        {
+          "path": "scripts/link_audit.mjs",
+          "sha256": "e75a074494693542e500c06b67f5796d94a94166840bf4e86e4829f2dc4e6c99"
+        },
+        {
+          "path": "scripts/qa_browser_probe.mjs",
+          "sha256": "a6d4ae58fcb789db59fea472e1e000712ed401d6fc3707bb673ed9867e6f140a"
+        }
+      ]
+    }
+  ]
+}

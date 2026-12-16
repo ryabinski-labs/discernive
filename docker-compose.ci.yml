@@ -1,0 +1,29 @@
+# CI-only overlay for the qa-e2e stack. Never used by `make up`.
+#
+# Applied as `docker compose -f docker-compose.yml -f docker-compose.ci.yml`
+# (scripts/ci/start-stack-for-qa-e2e.sh sets COMPOSE_FILE to exactly that).
+#
+# It exists for one reason. The `frontend` service bind-mounts three host paths
+# — ./frontend/src, ./frontend/index.html, ./frontend/vite.config.ts — so a
+# developer's edits reach the Vite dev server without a rebuild. A bind mount
+# is resolved by whichever daemon runs the container, and CI's self-hosted pool
+# runs each job inside a container with the *outer* host's docker socket
+# mounted. That daemon looks ./frontend/index.html up on the outer host, where
+# this job's checkout does not exist, creates a directory in its place, and the
+# container dies with "not a directory". tests/ci_compose_network.bats already
+# guards the sibling case: it is why the bats e2e brings up `backend runner`
+# by name and never a bare `up`.
+#
+# Dropping the mounts costs nothing here. frontend/Dockerfile already `COPY . .`
+# s the whole frontend into the image, so the dev server serves the same
+# checkout — just baked in at build time rather than mounted at run time, which
+# is why the start script builds rather than reusing whatever image the runner
+# happens to have from a previous commit. Only HMR is lost, and no test needs
+# it.
+#
+# `!reset` (Compose v2.24+) is required rather than `volumes: []`: compose
+# *merges* list attributes across files, so an empty list would leave all three
+# mounts in place and this file would silently do nothing.
+services:
+  frontend:
+    volumes: !reset []
