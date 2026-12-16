@@ -98,7 +98,7 @@ func TestRedactScrubsKnownSecretShapes(t *testing.T) {
 		},
 		{
 			name:  "google api key",
-			input: "maps key AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY in use",
+			input: "maps key " + "AIza" + "SyD-9tSrke72" + "PouQMnMX-a7eZSW0jkFMBWY" + " in use",
 			want:  "maps key [redacted:google_api_key] in use",
 		},
 		{

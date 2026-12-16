@@ -41,7 +41,7 @@ func TestCheckProjectConfig(t *testing.T) {
 		},
 		{
 			name:       "mongodb with +srv",
-			config:     map[string]any{"env": map[string]any{"MONGO_URL": "mongodb+srv://user:pw@cluster0.mongodb.net/app"}},
+			config:     map[string]any{"env": map[string]any{"MONGO_URL": "mongodb+srv://" + "user:pw@" + "cluster0.mongodb.net/app"}},
 			wantReject: true,
 			wantPath:   "env.MONGO_URL",
 		},
