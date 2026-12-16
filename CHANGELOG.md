@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+- Replaced stale internal screenshots and the demo capture log with a README tour: report, capability map, findings, and finding detail screenshots plus a run-flow diagram.
+- Added CI and license badges and updated the README introduction and headings.
+
 ## 0.1.0 — 2026-12-15
 
 Initial open-source release of the Discernive M1 reference implementation.
