@@ -2,7 +2,7 @@
 # tree. Production serves the pre-rendered build from S3 + CloudFront, not this
 # image (see docs/PRD.md and docs/CONVENTIONS.md). Runs as the image's built-in
 # non-root `node` user, never root.
-FROM node:22-alpine
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
 
 WORKDIR /app
 

@@ -165,7 +165,28 @@ function targetPathField(toolName: string): string {
 
 const GIT_COMMIT_RE = /\bgit\s+commit\b/;
 const GIT_PUSH_RE = /\bgit\s+push\b/;
-const RM_RF_RE = /\brm\s+(?:-\S*[rf]\S*\s+)*-\S*r\S*f\S*\b|\brm\s+(?:-\S*[rf]\S*\s+)*-\S*f\S*r\S*\b/;
+function isRecursiveForceDelete(command: string): boolean {
+  for (const segment of command.split(/[;&|()\n]+/)) {
+    const tokens = segment.trim().split(/\s+/).filter(Boolean);
+    for (let index = 0; index < tokens.length; index += 1) {
+      const token = tokens[index] ?? '';
+      const base = token.includes('/') ? token.slice(token.lastIndexOf('/') + 1) : token;
+      if (base !== 'rm') continue;
+      let recursive = false;
+      let force = false;
+      for (const flag of tokens.slice(index + 1)) {
+        if (flag === '--recursive') recursive = true;
+        else if (flag === '--force') force = true;
+        else if (/^-[A-Za-z]+$/.test(flag)) {
+          if (flag.includes('r') || flag.includes('R')) recursive = true;
+          if (flag.includes('f')) force = true;
+        }
+      }
+      if (recursive && force) return true;
+    }
+  }
+  return false;
+}
 // N1 — the platform never files issues, opens PRs, or writes to a customer
 // repo. `gh` on the build machine is authenticated as the operator's real
 // GitHub account, so `gh issue create`/`gh pr create`/`gh repo <write>` and
@@ -301,7 +322,7 @@ export function evaluateToolCall(
         resolvedPath: null,
       };
     }
-    if (RM_RF_RE.test(command)) {
+    if (isRecursiveForceDelete(command)) {
       return { decision: 'deny', reason: `Bash command "${command}" attempts a recursive forced delete (rm -rf); denied unconditionally.`, resolvedPath: null };
     }
 

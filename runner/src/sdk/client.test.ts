@@ -116,6 +116,24 @@ describe('evaluateToolCall', () => {
     }
   });
 
+  it('denies recursive force deletes across flag spellings and path forms', () => {
+    for (const command of [
+      'rm -rf build',
+      'sudo /bin/rm -r -f build',
+      'rm -Rf build',
+      'rm --recursive --force build',
+      'rm -f -r build',
+      'echo done; rm -rf build',
+    ]) {
+      const decision = evaluateToolCall('Bash', { command }, { mountedRepoPath: MOUNTED_REPO_PATH, cwd: '/tmp/scratch' });
+      expect(decision.decision, command).toBe('deny');
+    }
+    for (const command of ['rm -f build', 'rm -r build', 'ls -la']) {
+      const decision = evaluateToolCall('Bash', { command }, { mountedRepoPath: MOUNTED_REPO_PATH, cwd: '/tmp/scratch' });
+      expect(decision.decision, command).toBe('allow');
+    }
+  });
+
   it('allows a Read of a file inside the mounted repo (not a write operation)', () => {
     const decision = evaluateToolCall('Read', { file_path: `${MOUNTED_REPO_PATH}/README.md` }, { mountedRepoPath: MOUNTED_REPO_PATH, cwd: MOUNTED_REPO_PATH });
     expect(decision.decision).toBe('allow');

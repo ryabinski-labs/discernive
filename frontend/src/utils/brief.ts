@@ -78,7 +78,7 @@ export interface BriefDocument {
  * anything at the start of a line, and `blocked >5s` is a normal thing to say.
  */
 function escapeInline(value: string): string {
-  return value.replace(/[\\`*[\]<_]/g, (char, offset: number, whole: string) => {
+  return value.replace(/[\\`*[\]<_|]/g, (char, offset: number, whole: string) => {
     if (char === '_') {
       const before = whole[offset - 1] ?? ''
       const after = whole[offset + 1] ?? ''
@@ -105,7 +105,7 @@ function tableCell(value: string): string {
     .map((line) => line.trim())
     .filter((line) => line.length > 0)
     .join('; ')
-  return escapeInline(flattened).replace(/\|/g, '\\|')
+  return escapeInline(flattened)
 }
 
 /** Multi-line prose, kept multi-line, with the trailing whitespace that some

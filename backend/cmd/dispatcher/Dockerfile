@@ -14,7 +14,7 @@
 # `runner` service `build:` block.
 
 # --- build: the dispatcher, a static Go binary ------------------------------
-FROM golang:1.27.5-alpine AS build-dispatcher
+FROM golang:1.27.5-alpine@sha256:e721a25341dede69b3663852da9a94e5e0fba7441ec4408b562b50aff5a41523 AS build-dispatcher
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
@@ -22,7 +22,7 @@ COPY backend/. .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/dispatcher ./cmd/dispatcher
 
 # --- build: the runner CLI, compiled TypeScript -> dist/ --------------------
-FROM node:22-alpine AS deps-runner
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS deps-runner
 WORKDIR /runner
 COPY runner/package.json runner/package-lock.json ./
 RUN npm ci
@@ -42,7 +42,7 @@ COPY runner/fixtures ./fixtures
 RUN npm run build && npm prune --omit=dev
 
 # --- runtime: node base (the runner CLI needs `node`), non-root ------------
-FROM node:22-alpine AS runtime
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
 ENV NODE_ENV=production
 WORKDIR /app/runner
 

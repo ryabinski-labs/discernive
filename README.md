@@ -1,5 +1,7 @@
 # Discernive
 
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/ryabinski-labs/discernive/badge)](https://scorecard.dev/viewer/?uri=github.com/ryabinski-labs/discernive)
+
 Discernive is an open-source **product-assessment application** for developers, QA engineers, and platform teams. It solves the problem of turning a product's repository or deployed surface into a repeatable capability map and an evidence-backed quality report: an AI-assisted runner derives what the product does, exercises it in a controlled workflow, and helps teams find correctness and reliability problems faster.
 
 ## At a Glance
